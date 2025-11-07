@@ -103,7 +103,7 @@ int DrmVideoProducer::InitLibHandle(){
   if (g_rkvt_lib_handle == NULL) {
       HWC2_ALOGE("cat not open %s\n", RK_LIB_VT_PATH);
       return -1;
-  }else{
+  } else {
       g_rkvt_ops.rk_vt_open = (rk_vt_open_func)dlsym(g_rkvt_lib_handle, "rk_vt_open");
       g_rkvt_ops.rk_vt_close = (rk_vt_close_func)dlsym(g_rkvt_lib_handle, "rk_vt_close");
       g_rkvt_ops.rk_vt_connect = (rk_vt_connect_func)dlsym(g_rkvt_lib_handle, "rk_vt_connect");
@@ -164,8 +164,8 @@ int DrmVideoProducer::CreateConnection(int display_id, int tunnel_id){
   return 0;
 }
 
-// Destory Connection
-int DrmVideoProducer::DestoryConnection(int display_id, int tunnel_id){
+// Destroy Connection
+int DrmVideoProducer::DestroyConnection(int display_id, int tunnel_id){
   std::lock_guard<std::mutex> lock(mtx_);
 
   if(!bInit_){
@@ -181,7 +181,7 @@ int DrmVideoProducer::DestoryConnection(int display_id, int tunnel_id){
   std::shared_ptr<VpContext> ctx = mMapCtx_[tunnel_id];
   ctx->ReleaseConnRef(display_id);
   if(ctx->ConnectionCnt() > 0){
-    HWC2_ALOGD_IF_DEBUG("display=%d tunnel_id=%d connection cnt=%d, no need to destory. ",
+    HWC2_ALOGD_IF_DEBUG("display=%d tunnel_id=%d connection cnt=%d, no need to destroy. ",
                          display_id, tunnel_id, ctx->ConnectionCnt());
     return 0;
   }
@@ -232,7 +232,7 @@ std::shared_ptr<DrmBuffer> DrmVideoProducer::AcquireBuffer(int display_id,
       if(buffer == NULL){
         HWC2_ALOGD_IF_WARN("display=%d BufferId=%" PRIu64" GetLastBufferCache fail.", display_id, last_handle_buffer_id);
         return NULL;
-      }else{
+      } else {
         HWC2_ALOGI("display=%d BufferId=%" PRIu64"", display_id, last_handle_buffer_id);
         return buffer;
       }

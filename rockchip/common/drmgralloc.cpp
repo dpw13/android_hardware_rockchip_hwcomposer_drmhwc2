@@ -308,17 +308,17 @@ int DrmGralloc::hwc_get_handle_byte_stride_workround(buffer_handle_t hnd)
     }
 
     // Kernel 4.19 存在需要 workaround 的逻辑
-    if(gIsDrmVerison419()){
+    if(gIsDrmVersion419()){
       int format = hwc_get_handle_format(hnd);
       if(format >= 0){
         if(format == HAL_PIXEL_FORMAT_YUV420_8BIT_I
             || format == HAL_PIXEL_FORMAT_YUV420_10BIT_I
             || format == HAL_PIXEL_FORMAT_Y210){
-            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s,line=%d ,vop driver workround: byte stride %d => %d",
+            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %d => %d",
                       __FUNCTION__,__LINE__,byte_stride,byte_stride * 2 / 3);
             byte_stride = byte_stride * 2 / 3;
         }else if(format == HAL_PIXEL_FORMAT_YCBCR_422_I){
-            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s,line=%d ,vop driver workround: byte stride %d => %d",
+            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %d => %d",
                       __FUNCTION__,__LINE__,byte_stride, byte_stride / 2);
             byte_stride = byte_stride / 2;
         }
@@ -357,17 +357,17 @@ int DrmGralloc::hwc_get_handle_byte_stride(buffer_handle_t hnd)
     }
 
     // Kernel 4.19 存在需要 workaround 的逻辑
-    if(gIsDrmVerison419()){
+    if(gIsDrmVersion419()){
       int format = hwc_get_handle_format(hnd);
       if(format >= 0){
         if(format == HAL_PIXEL_FORMAT_YUV420_8BIT_I
             || format == HAL_PIXEL_FORMAT_YUV420_10BIT_I
             || format == HAL_PIXEL_FORMAT_Y210){
-            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s,line=%d ,vop driver workround: byte stride %d => %d",
+            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %d => %d",
                       __FUNCTION__,__LINE__,byte_stride,byte_stride * 2 / 3);
             byte_stride = byte_stride * 2 / 3;
         }else if(format == HAL_PIXEL_FORMAT_YCBCR_422_I){
-            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s,line=%d ,vop driver workround: byte stride %d => %d",
+            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %d => %d",
                       __FUNCTION__,__LINE__,byte_stride, byte_stride / 2);
             byte_stride = byte_stride / 2;
         }
@@ -773,7 +773,7 @@ uint32_t DrmGralloc::hwc_get_fourcc_from_hal_format(int hal_format){
       // 2.0.0 = Kernel 4.19 Vop driver 不支持 NV15格式
       if(drmVersion_ == 3){
         return DRM_FORMAT_NV15;
-      }else{
+      } else {
         return DRM_FORMAT_NV12_10;
       }
     // From hardware/rockchip/libgralloc/gralloc_drm_rockchip.cpp rk_drm_gralloc_select_format()
@@ -783,7 +783,7 @@ uint32_t DrmGralloc::hwc_get_fourcc_from_hal_format(int hal_format){
       // 2.0.0 = Kernel 4.19 Vop driver 不支持 YUV420_8BIT 格式
       if(drmVersion_ == 3){
         return DRM_FORMAT_YUV420_8BIT;
-      }else{
+      } else {
         return DRM_FORMAT_NV12;
       }
     case HAL_PIXEL_FORMAT_YUV420_10BIT_I: // NV12_10bit AFBC MALI_GRALLOC_FORMAT_INTERNAL_Y210
@@ -792,7 +792,7 @@ uint32_t DrmGralloc::hwc_get_fourcc_from_hal_format(int hal_format){
       // 2.0.0 = Kernel 4.19 Vop driver 不支持 YUV420_8BIT 格式
       if(drmVersion_ == 3){
         return DRM_FORMAT_YUV420_10BIT;
-      }else{
+      } else {
         return DRM_FORMAT_NV12_10;
       }
     case HAL_PIXEL_FORMAT_YCbCr_422_I:    // MALI_GRALLOC_FORMAT_INTERNAL_YUV422_8BIT

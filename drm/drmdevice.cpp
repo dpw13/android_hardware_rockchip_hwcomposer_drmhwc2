@@ -184,21 +184,21 @@ int DrmDevice::InitEnvFromXml(){
 
   memset(&DmXml_, 0x0, sizeof(DmXml_));
 
-  const char* verison = "1.1.1";
-  ret = HwComposerEnv->QueryStringAttribute( "Version", &verison);
+  const char* version = "1.1.1";
+  ret = HwComposerEnv->QueryStringAttribute( "Version", &version);
   if(ret){
-    HWC2_ALOGW("Can't find %s verison info. ret=%d", xml_path, ret);
+    HWC2_ALOGW("Can't find %s version info. ret=%d", xml_path, ret);
     return -1;
   }
 
-  sscanf(verison, "%d.%d.%d", &DmXml_.Version.Major,
+  sscanf(version, "%d.%d.%d", &DmXml_.Version.Major,
                               &DmXml_.Version.Minor,
                               &DmXml_.Version.PatchLevel);
 
 
-  tinyxml2::XMLElement* pDisplayMode = HwComposerEnv->FirstChildElement("DsiplayMode");
+  tinyxml2::XMLElement* pDisplayMode = HwComposerEnv->FirstChildElement("DisplayMode");
   if (!pDisplayMode){
-    HWC2_ALOGE("Can't %s:DsiplayMode fail.", xml_path);
+    HWC2_ALOGE("Can't %s:DisplayMode fail.", xml_path);
     return -1;
   }
 
@@ -286,30 +286,30 @@ int DrmDevice::UpdateInfoFromXml(){
       if(!strncmp(conn_name, DmXml_.ConnectorInfo[i].Type, strlen(conn_name)) &&
           DmXml_.ConnectorInfo[i].TypeId == conn->type_id()){
         if(DmXml_.Mode == DRM_DISPLAY_MODE_SPLICE){
-          static bool spilt_main_connector = false;
-          if(!spilt_main_connector){
-            spilt_main_connector = true;
-            conn->setCropSpiltPrimary();
+          static bool split_main_connector = false;
+          if(!split_main_connector){
+            split_main_connector = true;
+            conn->setCropSplitPrimary();
           }
-          if(conn->setCropSpilt(DmXml_.FbWidth,
+          if(conn->setCropSplit(DmXml_.FbWidth,
                                 DmXml_.FbHeight,
                                 DmXml_.ConnectorInfo[i].SrcX,
                                 DmXml_.ConnectorInfo[i].SrcY,
                                 DmXml_.ConnectorInfo[i].SrcW,
                                 DmXml_.ConnectorInfo[i].SrcH)){
-            HWC2_ALOGW("%s-%d enter CropSpilt Mode fail.",
+            HWC2_ALOGW("%s-%d enter CropSplit Mode fail.",
                         connector_type_str(conn->type()), conn->type_id());
-          }else{
-            HWC2_ALOGI("%s-%d enter %s CropSpilt Mode.",
+          } else {
+            HWC2_ALOGI("%s-%d enter %s CropSplit Mode.",
                         connector_type_str(conn->type()), conn->type_id(),
-                        conn->IsSpiltPrimary() ? "Primary" : "External");
+                        conn->IsSplitPrimary() ? "Primary" : "External");
           }
-        }else if(DmXml_.Mode == DRM_DISPLAY_MODE_HORIZONTAL_SPILT){
-          if(conn->setHorizontalSpilt()){
-            HWC2_ALOGW("%s-%d enter HorizontalSpilt Mode fail.",
+        }else if(DmXml_.Mode == DRM_DISPLAY_MODE_HORIZONTAL_SPLIT){
+          if(conn->setHorizontalSplit()){
+            HWC2_ALOGW("%s-%d enter HorizontalSplit Mode fail.",
                         connector_type_str(conn->type()), conn->type_id());
-          }else{
-            HWC2_ALOGI("%s-%d enter HorizontalSpilt Mode.",
+          } else {
+            HWC2_ALOGI("%s-%d enter HorizontalSplit Mode.",
                         connector_type_str(conn->type()), conn->type_id());
           }
         }
@@ -337,7 +337,7 @@ void DrmDevice::InitResevedPlane(){
             HWC2_ALOGI("Reserved DrmPlane %s , win_type = 0x%x",
                 reserved_planes_name,reserved_plane_win_type);
             break;
-          }else{
+          } else {
             plane_group->bReserved = false;
           }
         }
@@ -371,10 +371,10 @@ void DrmDevice::InitResevedPlane(){
         for(auto &plane_group : plane_groups_){
           if(reserved_plane_win_type & plane_group->win_type){
             plane_group->bReserved = true;
-            ALOGI("%s,line=%d CommirMirror Reserved win_type = 0x%x",
+            ALOGI("%s():%d CommirMirror Reserved win_type = 0x%x",
               __FUNCTION__,__LINE__,reserved_plane_win_type);
             break;
-          }else{
+          } else {
             plane_group->bReserved = false;
           }
         }
@@ -499,6 +499,7 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
       ret = -ENODEV;
       break;
     }
+    ALOGI("Initializing encoder %d id %d: %s", i, res->encoders[i], encoder_type_str(e->encoder_type));
 
     std::vector<DrmCrtc *> possible_crtcs;
     DrmCrtc *current_crtc = NULL;
@@ -529,8 +530,10 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
     if (!c) {
       ALOGE("Failed to get connector %d", res->connectors[i]);
       ret = -ENODEV;
-      break;
+      continue;
     }
+    ALOGI("Initializing connector %d id %d: %s-%d", i, res->connectors[i],
+      connector_type_str(c->connector_type), c->connector_type_id);
 
     std::vector<DrmEncoder *> possible_encoders;
     DrmEncoder *current_encoder = NULL;
@@ -551,7 +554,7 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
     ret = conn->Init();
     if (ret) {
       ALOGE("Init connector %d failed", res->connectors[i]);
-      break;
+      continue;
     }
     conn->UpdateModes();
 
@@ -561,7 +564,7 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
       connectors_.emplace_back(std::move(conn));
   }
 
-  // Spicling Mode
+  // Set spit mode
   if(UpdateInfoFromXml()){
     HWC2_ALOGW("UpdateInfoFromXml fail, non-fatal error, check for ok.");
   }
@@ -576,7 +579,8 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
         found_primary = true;
       }
     }
-  }else{
+  } else {
+    /* Look for external primary displays that are connected. */
     for (auto &conn : connectors_) {
       if (!(conn->possible_displays() & HWC_DISPLAY_PRIMARY_BIT))
         continue;
@@ -587,7 +591,7 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
       found_primary = true;
       if(NULL == primary){
         primary = conn.get();
-      }else{
+      } else {
         // High priority devices can become the primary
         if(conn.get()->priority() < primary->priority()){
           primary = conn.get();
@@ -596,6 +600,7 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
     }
   }
 
+  /* Look for displays marked as potentially primary and connected. */
   if (!found_primary) {
     for (auto &conn : connectors_) {
       if (!(conn->possible_displays() & HWC_DISPLAY_PRIMARY_BIT))
@@ -605,7 +610,7 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
       found_primary = true;
       if(NULL == primary){
         primary = conn.get();
-      }else{
+      } else {
         // High priority devices can become the primary
         if(conn.get()->priority() < primary->priority()){
           primary = conn.get();
@@ -614,6 +619,7 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
     }
   }
 
+  /* Look for displays marked as potentially primary that may not be connected. */
   if (!found_primary) {
     for (auto &conn : connectors_) {
       if (!(conn->possible_displays() & HWC_DISPLAY_PRIMARY_BIT))
@@ -621,7 +627,7 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
       found_primary = true;
       if(NULL == primary){
         primary = conn.get();
-      }else{
+      } else {
         // High priority devices can become the primary
         if(conn.get()->priority() < primary->priority()){
           primary = conn.get();
@@ -630,6 +636,7 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
     }
   }
 
+  /* Just pick the first display no matter what its capabilities. */
   if (!found_primary) {
     for (auto &conn : connectors_) {
       found_primary = true;
@@ -642,7 +649,7 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
   if (!found_primary) {
     ALOGE("failed to find primary display\n");
     return std::make_tuple(-ENODEV, 0);
-  }else{
+  } else {
     if(primary != NULL){
       primary->set_display(num_displays);
       displays_[num_displays] = num_displays;
@@ -658,12 +665,12 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
     ++num_displays;
   }
 
-  // SpiltMode
+  // SplitMode
   for (auto &conn : connectors_) {
-    if(conn->isHorizontalSpilt()){
-      HWC2_ALOGI("%s enable isHorizontalSpilt, to create SpiltModeDisplay id=0x%x",conn->unique_name(),conn->GetSpiltModeId());
-      int spilt_display_id = conn->GetSpiltModeId();
-      displays_[spilt_display_id] = spilt_display_id;
+    if(conn->isHorizontalSplit()){
+      HWC2_ALOGI("%s enable isHorizontalSplit, to create SplitModeDisplay id=0x%x",conn->unique_name(),conn->GetSplitModeId());
+      int split_display_id = conn->GetSplitModeId();
+      displays_[split_display_id] = split_display_id;
     }
   }
 
@@ -812,7 +819,7 @@ int DrmDevice::GetCommitMirrorDisplayId() const {
 
 DrmConnector *DrmDevice::GetConnectorForDisplay(int display) const {
   for (auto &conn : connectors_) {
-    if (conn->display() == (display & ~DRM_CONNECTOR_SPILT_MODE_MASK))
+    if (conn->display() == (display & ~DRM_CONNECTOR_SPLIT_MODE_MASK))
       return conn.get();
   }
   return NULL;
@@ -852,7 +859,7 @@ DrmConnector *DrmDevice::AvailableWritebackConnector(int display) const {
 
 DrmCrtc *DrmDevice::GetCrtcForDisplay(int display) const {
   for (auto &crtc : crtcs_) {
-    if (crtc->display() == (display & ~DRM_CONNECTOR_SPILT_MODE_MASK))
+    if (crtc->display() == (display & ~DRM_CONNECTOR_SPLIT_MODE_MASK))
       return crtc.get();
   }
   return NULL;
@@ -1051,7 +1058,8 @@ void DrmDevice::ConfigurePossibleDisplays(){
 
   for (auto &conn : connectors_) {
     /*
-     * build_in connector default only support on primary display
+     * Mark all internal displays as potentially primary. Mark all external displays
+     * as potentially extended.
      */
     if (conn->internal())
       conn->set_possible_displays(default_display_possible & HWC_DISPLAY_PRIMARY_BIT);
@@ -1060,6 +1068,7 @@ void DrmDevice::ConfigurePossibleDisplays(){
   }
 
   if (primary_length) {
+    ALOGI("Setting primary display from vendor.hwc.device.primary: %s", primary_name);
     std::stringstream ss(primary_name);
     uint32_t connector_priority = 1;
     while(getline(ss, conn_name, ',')) {
@@ -1077,6 +1086,7 @@ void DrmDevice::ConfigurePossibleDisplays(){
   }
 
   if (extend_length) {
+    ALOGI("Setting extended display from vendor.hwc.device.extend: %s", extend_name);
     std::stringstream ss(extend_name);
     uint32_t connector_priority = 1;
     while(getline(ss, conn_name, ',')) {
@@ -1107,11 +1117,12 @@ int DrmDevice::UpdateDisplayGamma(int display_id){
   int ret=0;
   DrmCrtc *crtc = conn->encoder()->crtc();
   if(crtc->gamma_lut_property().id() == 0){
-    ALOGI("%s,line=%d %s crtc-id=%d not support gamma.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
+    ALOGI("%s():%d %s crtc-id=%d not support gamma.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
 
     return 0;
   }
 
+#if USE_BASEPARAMETER
   const struct disp_info* info = conn->baseparameter_info();
   if(info != NULL){
     unsigned blob_id = 0;
@@ -1124,19 +1135,20 @@ int DrmDevice::UpdateDisplayGamma(int display_id){
     }
     ret = drmModeCreatePropertyBlob(fd_.get(), gamma_lut, sizeof(gamma_lut), &blob_id);
     if(ret){
-      ALOGE("%s,line=%d %s crtc-id=%d CreatePropertyBlob  fail.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
+      ALOGE("%s():%d %s crtc-id=%d CreatePropertyBlob  fail.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
 
       return ret;
     }
     ret = drmModeObjectSetProperty(fd_.get(), crtc->id(), DRM_MODE_OBJECT_CRTC, crtc->gamma_lut_property().id(), blob_id);
     if(ret){
-      ALOGE("%s,line=%d %s crtc-id=%d gamma fail.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
+      ALOGE("%s():%d %s crtc-id=%d gamma fail.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
 
       return ret;
     }
-    ALOGD_IF(LogLevel(DBG_VERBOSE),"%s,line=%d, display=%d crtc-id=%d set Gamma success!",__FUNCTION__,__LINE__,
+    ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d, display=%d crtc-id=%d set Gamma success!",__FUNCTION__,__LINE__,
                                     crtc->id(),display_id);
   }
+#endif
 
   return ret;
 
@@ -1154,13 +1166,14 @@ int DrmDevice::UpdateDisplay3DLut(int display_id){
 
   DrmCrtc *crtc = conn->encoder()->crtc();
   if(crtc->cubic_lut_property().id() == 0){
-    ALOGI("%s,line=%d %s crtc-id=%d not support cubic lut.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
+    ALOGI("%s():%d %s crtc-id=%d not support cubic lut.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
 
     return 0;
   }
-  const struct disp_info* info = conn->baseparameter_info();
 
   int ret=0;
+#if USE_BASEPARAMETER
+  const struct disp_info* info = conn->baseparameter_info();
   if(info != NULL){
     unsigned blob_id = 0;
     int size = info->cubic_lut_data.size;
@@ -1172,19 +1185,20 @@ int DrmDevice::UpdateDisplay3DLut(int display_id){
     }
     ret = drmModeCreatePropertyBlob(fd_.get(), cubit_lut, sizeof(cubit_lut), &blob_id);
     if(ret){
-      ALOGE("%s,line=%d %s crtc-id=%d CreatePropertyBlob  fail.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
+      ALOGE("%s():%d %s crtc-id=%d CreatePropertyBlob  fail.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
 
       return ret;
     }
     ret = drmModeObjectSetProperty(fd_.get(), crtc->id(), DRM_MODE_OBJECT_CRTC, crtc->cubic_lut_property().id(), blob_id);
     if(ret){
-      ALOGE("%s,line=%d %s crtc-id=%d 3D Lut fail.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
+      ALOGE("%s():%d %s crtc-id=%d 3D Lut fail.",__FUNCTION__,__LINE__,connector_type_str(conn->type()),crtc->id());
 
       return ret;
     }
-    ALOGD_IF(LogLevel(DBG_VERBOSE),"%s,line=%d, display=%d crtc-id=%d set 3DLut success!",__FUNCTION__,__LINE__,
+    ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d, display=%d crtc-id=%d set 3DLut success!",__FUNCTION__,__LINE__,
                                     crtc->id(),display_id);
   }
+#endif
 
   return ret;
 
@@ -1251,7 +1265,7 @@ int DrmDevice::UpdateDisplayMode(int display_id){
     int ret;
     drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
     if (!pset) {
-      ALOGE("%s:line=%d Failed to allocate property set",__FUNCTION__, __LINE__);
+      ALOGE("%s():%d Failed to allocate property set",__FUNCTION__, __LINE__);
       return -ENOMEM;
     }
 
@@ -1281,7 +1295,7 @@ int DrmDevice::UpdateDisplayMode(int display_id){
     uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
     ret = drmModeAtomicCommit(fd_.get(), pset, flags, this);
     if (ret < 0) {
-      ALOGE("%s:line=%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+      ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
       drmModeAtomicFree(pset);
       pset=NULL;
       return ret;
@@ -1293,7 +1307,7 @@ int DrmDevice::UpdateDisplayMode(int display_id){
   int ret;
   drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
   if (!pset) {
-    ALOGE("%s:line=%d Failed to allocate property set",__FUNCTION__, __LINE__);
+    ALOGE("%s():%d Failed to allocate property set",__FUNCTION__, __LINE__);
     return -ENOMEM;
   }
 
@@ -1302,11 +1316,11 @@ int DrmDevice::UpdateDisplayMode(int display_id){
   struct drm_mode_modeinfo drm_mode;
   memset(&drm_mode, 0, sizeof(drm_mode));
   conn->current_mode().ToDrmModeModeInfo(&drm_mode);
-  ALOGD_IF(LogLevel(DBG_VERBOSE),"%s,line=%d, current_mode id=%d , w=%d,h=%d",__FUNCTION__,__LINE__,
+  ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d, current_mode id=%d , w=%d,h=%d",__FUNCTION__,__LINE__,
             conn->current_mode().id(),conn->current_mode().h_display(),conn->current_mode().v_display());
   ret = CreatePropertyBlob(&drm_mode, sizeof(drm_mode), &blob_id[0]);
   if(ret){
-    ALOGE("%s:line=%d Failed to CreatePropertyBlob ret=%d\n", __FUNCTION__, __LINE__, ret);
+    ALOGE("%s():%d Failed to CreatePropertyBlob ret=%d\n", __FUNCTION__, __LINE__, ret);
     drmModeAtomicFree(pset);
     pset=NULL;
     return ret;
@@ -1323,7 +1337,7 @@ int DrmDevice::UpdateDisplayMode(int display_id){
   uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
   ret = drmModeAtomicCommit(fd_.get(), pset, flags, this);
   if (ret < 0) {
-    ALOGE("%s:line=%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+    ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
     drmModeAtomicFree(pset);
     pset=NULL;
     return ret;
@@ -1366,7 +1380,7 @@ int DrmDevice::UpdateVrrRefreshRate(int display_id, int refresh_rate){
 
     drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
     if (!pset) {
-      HWC2_ALOGE("%s:line=%d Failed to allocate property set",__FUNCTION__, __LINE__);
+      HWC2_ALOGE("%s():%d Failed to allocate property set",__FUNCTION__, __LINE__);
       return -ENOMEM;
     }
 
@@ -1389,7 +1403,7 @@ int DrmDevice::UpdateVrrRefreshRate(int display_id, int refresh_rate){
     uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
     ret = drmModeAtomicCommit(fd_.get(), pset, flags, this);
     if (ret < 0) {
-      ALOGE("%s:line=%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+      ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
       drmModeAtomicFree(pset);
       pset=NULL;
       return ret;
@@ -1510,7 +1524,7 @@ int DrmDevice::FindAvailableCrtcByMirror(int display_id, DrmConnector *conn, Drm
       int ret = CheckConnectorState(temp_display_id, temp_conn);
       if(ret){ // 状态不正常
         continue;
-      }else{
+      } else {
         DrmMode mirror_mode = temp_conn->active_mode();
         DrmMode current_mode = conn->current_mode();
         if(mirror_mode.id() > 0 && current_mode.id() > 0 &&
@@ -1559,7 +1573,7 @@ int DrmDevice::FindAvailableCrtcByCompete(int display_id, DrmConnector *conn, Dr
           HWC2_ALOGI("Find display-id=%d with conn[%d] crtc=%d success!",
               display_id, conn->id(), crtc->id());
           return 0;
-        }else{ // 若状态正常，则进行优先级抢占
+        } else { // 若状态正常，则进行优先级抢占
           if(conn->priority() < temp_conn->priority()){
             // 解绑 temp_conn 与 crtc.
             ReleaseConnectorAndCrtc(temp_display_id,
@@ -1577,7 +1591,7 @@ int DrmDevice::FindAvailableCrtcByCompete(int display_id, DrmConnector *conn, Dr
         }
       }
     }
-  }else{
+  } else {
     for (DrmEncoder *enc : conn->possible_encoders()) {
       for (DrmCrtc *crtc : enc->possible_crtcs()) {
         int temp_display_id = crtc->display();
@@ -1610,7 +1624,7 @@ int DrmDevice::BindConnectorAndCrtc(int display_id, DrmConnector* conn, DrmCrtc*
     snprintf(conn_name,50,"%s-%d:%d:connected:mirror",connector_type_str(conn->type()),conn->type_id(),crtc->id());
   }else if(conn->hwc_state() == HOLD_CRTC){
     snprintf(conn_name,50,"%s-%d:%d:connected:compete",connector_type_str(conn->type()),conn->type_id(),crtc->id());
-  }else{
+  } else {
     snprintf(conn_name,50,"%s-%d:%d:connected",connector_type_str(conn->type()),conn->type_id(),crtc->id());
   }
   snprintf(property_conn_name,50,"vendor.hwc.device.display-%d", display_id);
@@ -1668,7 +1682,7 @@ int DrmDevice::BindConnectorAndCrtc(int display_id, DrmConnector* conn, DrmCrtc*
 
   drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
   if (!pset) {
-    ALOGE("%s:line=%d Failed to allocate property set",__FUNCTION__, __LINE__);
+    ALOGE("%s():%d Failed to allocate property set",__FUNCTION__, __LINE__);
     return -ENOMEM;
   }
 
@@ -1712,7 +1726,7 @@ int DrmDevice::BindConnectorAndCrtc(int display_id, DrmConnector* conn, DrmCrtc*
   uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
   ret = drmModeAtomicCommit(fd_.get(), pset, flags, this);
   if (ret < 0) {
-    ALOGE("%s:line=%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+    ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
     drmModeAtomicFree(pset);
     pset=NULL;
     return ret;
@@ -1797,7 +1811,7 @@ int DrmDevice::ReleaseConnectorAndCrtc(int display_id, DrmConnector* conn, DrmCr
 
   drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
   if (!pset) {
-    ALOGE("%s:line=%d Failed to allocate property set",__FUNCTION__, __LINE__);
+    ALOGE("%s():%d Failed to allocate property set",__FUNCTION__, __LINE__);
     return -ENOMEM;
   }
 
@@ -1865,7 +1879,7 @@ int DrmDevice::DisableAllPlaneForCrtc(int display_id,
     }
     pset = drmModeAtomicAlloc();
     if (!pset) {
-      ALOGE("%s:line=%d Failed to allocate property set",__FUNCTION__, __LINE__);
+      ALOGE("%s():%d Failed to allocate property set",__FUNCTION__, __LINE__);
       return -ENOMEM;
     }
   }
@@ -1897,7 +1911,7 @@ int DrmDevice::DisableAllPlaneForCrtc(int display_id,
     uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
     ret = drmModeAtomicCommit(fd_.get(), pset, flags, this);
     if (ret < 0) {
-      ALOGE("%s:line=%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+      ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
       drmModeAtomicFree(pset);
       pset=NULL;
       return ret;
@@ -2004,7 +2018,7 @@ int DrmDevice::ReleaseDpyRes(int display_id, DrmModeChangeUsage usage ){
         HWC2_ALOGE("display-id=%d ReleaseDpyResByNormal fail!.\n", display_id);
         return ret;
       }
-    }else{// 若存在Mirror模式
+    } else {// 若存在Mirror模式
       ret = ReleaseDpyResByMirror(display_id, conn, crtc, usage);
       if(ret){
         HWC2_ALOGE("display-id=%d ReleaseDpyResByMirror fail!.\n", display_id);
@@ -2032,7 +2046,7 @@ int DrmDevice::ReleaseDpyResByMirror(int display_id,
   int ret;
   drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
   if (!pset) {
-    HWC2_ALOGE("%s:line=%d Failed to allocate property set",__FUNCTION__, __LINE__);
+    HWC2_ALOGE("%s():%d Failed to allocate property set",__FUNCTION__, __LINE__);
     return -ENOMEM;
   }
 
@@ -2086,7 +2100,7 @@ int DrmDevice::ReleaseDpyResByMirror(int display_id,
   uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
   ret = drmModeAtomicCommit(fd_.get(), pset, flags, this);
   if (ret < 0) {
-    ALOGE("%s:line=%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+    ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
     drmModeAtomicFree(pset);
     pset=NULL;
     return ret;
@@ -2124,7 +2138,7 @@ int DrmDevice::ReleaseDpyResByMirror(int display_id,
         property_set(property_conn_name, conn_name);
       }
     }
-  }else{
+  } else {
     // 4. 重新绑定其他 Connector与 Crtc
     for(auto temp_conn : store_mirror_conn){
       int temp_display_id = temp_conn->display();
@@ -2162,7 +2176,7 @@ int DrmDevice::ReleaseDpyResByNormal(int display_id,
   int ret;
   drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
   if (!pset) {
-    HWC2_ALOGE("%s:line=%d Failed to allocate property set",__FUNCTION__, __LINE__);
+    HWC2_ALOGE("%s():%d Failed to allocate property set",__FUNCTION__, __LINE__);
     return -ENOMEM;
   }
 
@@ -2196,7 +2210,7 @@ int DrmDevice::ReleaseDpyResByNormal(int display_id,
   uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
   ret = drmModeAtomicCommit(fd_.get(), pset, flags, this);
   if (ret < 0) {
-    ALOGE("%s:line=%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+    ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
     drmModeAtomicFree(pset);
     pset=NULL;
     return ret;
@@ -2250,6 +2264,10 @@ struct type_name encoder_type_names[] = {
   { DRM_MODE_ENCODER_TMDS, "TMDS" },
   { DRM_MODE_ENCODER_LVDS, "LVDS" },
   { DRM_MODE_ENCODER_TVDAC, "TVDAC" },
+  { DRM_MODE_ENCODER_VIRTUAL, "Virtual" },
+  { DRM_MODE_ENCODER_DSI, "DSI" },
+  { DRM_MODE_ENCODER_DPMST, "DPMST" },
+  { DRM_MODE_ENCODER_DPI, "DPI" },
 };
 
 type_name_fn(encoder_type)
@@ -2281,6 +2299,9 @@ struct type_name connector_type_names[] = {
   { DRM_MODE_CONNECTOR_VIRTUAL, "Virtual" },
   { DRM_MODE_CONNECTOR_DSI, "DSI" },
   { DRM_MODE_CONNECTOR_DPI, "DPI" },
+  { DRM_MODE_CONNECTOR_WRITEBACK, "Writeback" },
+  { DRM_MODE_CONNECTOR_SPI, "SPI" },
+  { DRM_MODE_CONNECTOR_USB, "USB" },
 };
 
 type_name_fn(connector_type)
@@ -2500,7 +2521,7 @@ bool DrmDevice::GetHdrPanelMetadata(DrmConnector *conn, struct drm_hdr_static_me
 
       if (!drm_property_type_is(p, DRM_MODE_PROP_BLOB))
       {
-          ALOGE("%s:line=%d,is not blob",__FUNCTION__,__LINE__);
+          ALOGE("%s():%d property %s is not blob but 0x%x",__FUNCTION__,__LINE__, p->name, p->flags);
           drmModeFreeProperty(p);
           drmModeFreeObjectProperties(props);
           return false;
@@ -2512,7 +2533,7 @@ bool DrmDevice::GetHdrPanelMetadata(DrmConnector *conn, struct drm_hdr_static_me
         value = p->blob_ids[0];
       blob = drmModeGetPropertyBlob(fd(), value);
       if (!blob) {
-        ALOGE("%s:line=%d, blob is null",__FUNCTION__,__LINE__);
+        ALOGE("%s():%d, blob is null",__FUNCTION__,__LINE__);
         drmModeFreeProperty(p);
         drmModeFreeObjectProperties(props);
         return false;

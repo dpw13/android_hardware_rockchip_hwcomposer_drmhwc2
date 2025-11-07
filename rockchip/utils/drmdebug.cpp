@@ -72,7 +72,7 @@ int UpdateLogLevel()
   else if(!strcmp(value,"verbose"))
     g_log_level = DBG_FETAL | DBG_ERROR | DBG_WARN | DBG_INFO | DBG_DEBUG | DBG_VERBOSE;
   else if(!strcmp(value,"all"))
-    g_log_level = DBG_MARSK;
+    g_log_level = DBG_MASK;
   else
     g_log_level = atoi(value);
   return 0;
@@ -192,16 +192,16 @@ bool isRK3562(uint32_t soc_id){
   }
 }
 
-bool isDrmVerison44(uint32_t drm_version){
+bool isDrmVersion44(uint32_t drm_version){
   return drm_version == 1;
 }
-bool isDrmVerison419(uint32_t drm_version){
+bool isDrmVersion419(uint32_t drm_version){
   return drm_version == 2;
 }
-bool isDrmVerison510(uint32_t drm_version){
+bool isDrmVersion510(uint32_t drm_version){
   return drm_version == 3;
 }
-bool isDrmVerison6_1(uint32_t drm_version){
+bool isDrmVersion6_1(uint32_t drm_version){
   return drm_version == 4;
 }
 
@@ -239,18 +239,18 @@ bool gIsRK3562(){
   return isRK3562(g_soc_id);
 }
 
-bool gIsDrmVerison44(){
+bool gIsDrmVersion44(){
   return g_drm_version == 1;
 }
-bool gIsDrmVerison419(){
+bool gIsDrmVersion419(){
   return g_drm_version == 2;
 }
 
-bool gIsDrmVerison510(){
+bool gIsDrmVersion510(){
   return g_drm_version == 3;
 }
 
-bool gIsDrmVerison6_1(){
+bool gIsDrmVersion6_1(){
   return g_drm_version == 4;
 }
 

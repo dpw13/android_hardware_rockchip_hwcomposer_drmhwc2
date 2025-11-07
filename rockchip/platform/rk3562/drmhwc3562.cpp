@@ -89,7 +89,7 @@ int Hwc3562::assignPlaneByHWC(DrmDevice* drm){
     }
 
     uint32_t crtc_mask = 1 << crtc->pipe();
-    ALOGI_IF(DBG_INFO,"%s,line=%d, crtc-id=%d mask=0x%x ,plane_mask=0x%" PRIx64 ,__FUNCTION__,__LINE__,
+    ALOGI_IF(DBG_INFO,"%s():%d, crtc-id=%d mask=0x%x ,plane_mask=0x%" PRIx64 ,__FUNCTION__,__LINE__,
              crtc->id(),crtc_mask,plane_mask);
     for(auto &plane_group : all_plane_group){
       uint64_t plane_group_win_type = plane_group->win_type;
@@ -104,7 +104,7 @@ int Hwc3562::assignPlaneByHWC(DrmDevice* drm){
       // RK3528 图层切换后需要延迟使用
       plane_group->delay_use_cnt = 16;
     }
-    ALOGI_IF(DBG_INFO,"%s,line=%d, name=%s cur_crtcs_mask=0x%x delay_use_cnt=%d",__FUNCTION__,__LINE__,
+    ALOGI_IF(DBG_INFO,"%s():%d, name=%s cur_crtcs_mask=0x%x delay_use_cnt=%d",__FUNCTION__,__LINE__,
              plane_group->planes[0]->name(),
              plane_group->current_crtc_,
              plane_group->delay_use_cnt);
@@ -167,7 +167,7 @@ int Hwc3562::TryAssignPlane(DrmDevice* drm){
 
   if(exist_plane_mask){
     ret = assignPlaneByPlaneMask(drm);
-  }else{
+  } else {
     ret = assignPlaneByHWC(drm);
   }
 

@@ -641,7 +641,7 @@ void DrmHwcLayer::ModifyDisplayFrame(){
               if(s_width * d_height > s_height * d_width){
                   d_top += ( d_height - s_height * d_width / s_width ) / 2;
                   d_bottom -= ( d_height - s_height * d_width / s_width ) / 2;
-              }else{
+              } else {
                   d_letf += ( d_width - s_width * d_height / s_height) / 2;
                   d_right -= ( d_width - s_width * d_height / s_height) / 2;
               }
@@ -668,14 +668,14 @@ void DrmHwcLayer::ModifyDisplayFrame(){
               if(s_width > d_width){
                   // d_letf = 0;
                   //d_right = d_right;
-              }else{
+              } else {
                   d_letf = (d_width - s_width) / 2;
                   d_right -= (d_width - s_width) / 2;
               }
               if(s_height > d_height){
                   // d_top = 0;
                   //d_bottom = d_bottom;
-              }else{
+              } else {
                   d_top = (d_height - s_height) / 2;
                   d_bottom -= (d_height - s_height ) / 2;
               }
@@ -803,9 +803,9 @@ drm_colorspace DrmHwcLayer::GetColorSpace(android_dataspace_t dataspace){
   drm_colorspace output_colorspace;
   if (CONTAIN_VALUE(HAL_DATASPACE_STANDARD_BT2020, HAL_DATASPACE_STANDARD_MASK)){
       // BT2020
-      if(gIsDrmVerison6_1()){
+      if(gIsDrmVersion6_1()){
         output_colorspace.colorspace_kernel_6_1_.color_encoding_ = DRM_COLOR_YCBCR_BT2020;
-      }else{
+      } else {
         output_colorspace.colorspace_kernel_510_ = V4L2_COLORSPACE_BT2020;
       }
       return output_colorspace;
@@ -815,18 +815,18 @@ drm_colorspace DrmHwcLayer::GetColorSpace(android_dataspace_t dataspace){
       // BT601 确定，下面判断色彩范围
       if (CONTAIN_VALUE(HAL_DATASPACE_RANGE_FULL, HAL_DATASPACE_RANGE_MASK)){
         // BT601 Full range
-        if(gIsDrmVerison6_1()){
+        if(gIsDrmVersion6_1()){
           output_colorspace.colorspace_kernel_6_1_.color_encoding_ = DRM_COLOR_YCBCR_BT601;
           output_colorspace.colorspace_kernel_6_1_.color_range_ = DRM_COLOR_YCBCR_FULL_RANGE;
-        }else{
+        } else {
           output_colorspace.colorspace_kernel_510_ = V4L2_COLORSPACE_JPEG;
         }
       }else if (CONTAIN_VALUE(HAL_DATASPACE_RANGE_LIMITED, HAL_DATASPACE_RANGE_MASK)){
         // BT601 Limit range
-        if(gIsDrmVerison6_1()){
+        if(gIsDrmVersion6_1()){
           output_colorspace.colorspace_kernel_6_1_.color_encoding_ = DRM_COLOR_YCBCR_BT601;
           output_colorspace.colorspace_kernel_6_1_.color_range_ = DRM_COLOR_YCBCR_LIMITED_RANGE;
-        }else{
+        } else {
           output_colorspace.colorspace_kernel_510_ = V4L2_COLORSPACE_SMPTE170M;
         }
       }
@@ -836,10 +836,10 @@ drm_colorspace DrmHwcLayer::GetColorSpace(android_dataspace_t dataspace){
           CONTAIN_VALUE(HAL_DATASPACE_TRANSFER_SMPTE_170M, HAL_DATASPACE_TRANSFER_MASK) &&
           CONTAIN_VALUE(HAL_DATASPACE_RANGE_LIMITED, HAL_DATASPACE_RANGE_MASK)){
             // BT601 Limit range
-            if(gIsDrmVerison6_1()){
+            if(gIsDrmVersion6_1()){
               output_colorspace.colorspace_kernel_6_1_.color_encoding_ = DRM_COLOR_YCBCR_BT601;
               output_colorspace.colorspace_kernel_6_1_.color_range_ = DRM_COLOR_YCBCR_LIMITED_RANGE;
-            }else{
+            } else {
               output_colorspace.colorspace_kernel_510_ = V4L2_COLORSPACE_SMPTE170M;
             }
             return output_colorspace;
@@ -848,20 +848,20 @@ drm_colorspace DrmHwcLayer::GetColorSpace(android_dataspace_t dataspace){
       CONTAIN_VALUE(HAL_DATASPACE_TRANSFER_SMPTE_170M, HAL_DATASPACE_TRANSFER_MASK) &&
       CONTAIN_VALUE(HAL_DATASPACE_RANGE_LIMITED, HAL_DATASPACE_RANGE_MASK)){
         // BT709 Limit range
-        if(gIsDrmVerison6_1()){
+        if(gIsDrmVersion6_1()){
           output_colorspace.colorspace_kernel_6_1_.color_encoding_ = DRM_COLOR_YCBCR_BT709;
           output_colorspace.colorspace_kernel_6_1_.color_range_ = DRM_COLOR_YCBCR_LIMITED_RANGE;
-        }else{
+        } else {
           output_colorspace.colorspace_kernel_510_ = V4L2_COLORSPACE_REC709;
         }
         return output_colorspace;
   }
   else if (CONTAIN_VALUE(HAL_DATASPACE_TRANSFER_SRGB, HAL_DATASPACE_TRANSFER_MASK)){
         // BT709 Limit range
-        if(gIsDrmVerison6_1()){
+        if(gIsDrmVersion6_1()){
           output_colorspace.colorspace_kernel_6_1_.color_encoding_ = DRM_COLOR_YCBCR_BT709;
           output_colorspace.colorspace_kernel_6_1_.color_range_ = DRM_COLOR_YCBCR_FULL_RANGE;
-        }else{
+        } else {
           output_colorspace.colorspace_kernel_510_ = V4L2_COLORSPACE_SRGB;
         }
         return output_colorspace;
@@ -872,15 +872,15 @@ drm_colorspace DrmHwcLayer::GetColorSpace(android_dataspace_t dataspace){
     * CSC：RGB : BT709 Full range
     *      YUV : BT601 limit range
     */
-  if(gIsDrmVerison6_1()){
+  if(gIsDrmVersion6_1()){
     if(bYuv_ == true){
       output_colorspace.colorspace_kernel_6_1_.color_encoding_ = DRM_COLOR_YCBCR_BT601;
       output_colorspace.colorspace_kernel_6_1_.color_range_ = DRM_COLOR_YCBCR_LIMITED_RANGE;
-    }else{
+    } else {
       output_colorspace.colorspace_kernel_6_1_.color_encoding_ = DRM_COLOR_YCBCR_BT709;
       output_colorspace.colorspace_kernel_6_1_.color_range_ = DRM_COLOR_YCBCR_FULL_RANGE;
     }
-  }else{
+  } else {
     output_colorspace.colorspace_kernel_510_ = V4L2_COLORSPACE_DEFAULT;
   }
   return output_colorspace;
@@ -889,12 +889,12 @@ drm_colorspace DrmHwcLayer::GetColorSpace(android_dataspace_t dataspace){
 supported_eotf_type DrmHwcLayer::GetEOTF(android_dataspace_t dataspace){
   if(bYuv_){
     if((dataspace & HAL_DATASPACE_TRANSFER_MASK) == HAL_DATASPACE_TRANSFER_ST2084){
-        ALOGD_IF(LogLevel(DBG_VERBOSE),"%s:line=%d has st2084",__FUNCTION__,__LINE__);
+        ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d has st2084",__FUNCTION__,__LINE__);
         return SMPTE_ST2084;
     }else if((dataspace & HAL_DATASPACE_TRANSFER_MASK) == HAL_DATASPACE_TRANSFER_HLG){
-        ALOGD_IF(LogLevel(DBG_VERBOSE),"%s:line=%d has HLG",__FUNCTION__,__LINE__);
+        ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d has HLG",__FUNCTION__,__LINE__);
         return HLG;
-    }else{
+    } else {
         //ALOGE("Unknow etof %d",eotf);
         return TRADITIONAL_GAMMA_SDR;
     }
@@ -1078,13 +1078,13 @@ int DrmHwcLayer::DumpInfo(String8 &out){
 
 int DrmHwcLayer::DumpData(){
   if(!sf_handle){
-    ALOGI_IF(LogLevel(DBG_INFO),"%s,line=%d LayerId=%u Buffer is null.",__FUNCTION__,__LINE__,uId_);
+    ALOGI_IF(LogLevel(DBG_INFO),"%s():%d LayerId=%u Buffer is null.",__FUNCTION__,__LINE__,uId_);
     return -1;
   }
 
   DrmGralloc *drm_gralloc = DrmGralloc::getInstance();
   if(!drm_gralloc){
-    ALOGI_IF(LogLevel(DBG_INFO),"%s,line=%d LayerId=%u drm_gralloc is null.",__FUNCTION__,__LINE__,uId_);
+    ALOGI_IF(LogLevel(DBG_INFO),"%s():%d LayerId=%u drm_gralloc is null.",__FUNCTION__,__LINE__,uId_);
     return -1;
   }
   void* cpu_addr = NULL;
@@ -1100,7 +1100,7 @@ int DrmHwcLayer::DumpData(){
 
   cpu_addr = drm_gralloc->hwc_get_handle_lock(sf_handle,width,height);
   if (cpu_addr == NULL) {
-    ALOGE("%s,line=%d, LayerId=%u, lock fail", __FUNCTION__, __LINE__, uId_);
+    ALOGE("%s():%d, LayerId=%u, lock fail", __FUNCTION__, __LINE__, uId_);
     return -1;
   }
 
@@ -1130,7 +1130,7 @@ int DrmHwcLayer::DumpData(){
 
   ret = drm_gralloc->hwc_get_handle_unlock(sf_handle);
   if(ret){
-    ALOGE("%s,line=%d, LayerId=%u, unlock fail ret = %d ",__FUNCTION__,__LINE__,uId_,ret);
+    ALOGE("%s():%d, LayerId=%u, unlock fail ret = %d ",__FUNCTION__,__LINE__,uId_,ret);
     return ret;
   }
   return 0;

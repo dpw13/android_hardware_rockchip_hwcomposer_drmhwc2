@@ -197,7 +197,7 @@ int ResourceManager::GetCacheBufferLimitSize() const{
 
 DrmDevice *ResourceManager::GetDrmDevice(int display) {
   for (auto &drm : drms_) {
-    if (drm->HandlesDisplay(display & ~DRM_CONNECTOR_SPILT_MODE_MASK))
+    if (drm->HandlesDisplay(display & ~DRM_CONNECTOR_SPLIT_MODE_MASK))
       return drm.get();
   }
   return NULL;
@@ -205,7 +205,7 @@ DrmDevice *ResourceManager::GetDrmDevice(int display) {
 
 std::shared_ptr<Importer> ResourceManager::GetImporter(int display) {
   for (unsigned int i = 0; i < drms_.size(); i++) {
-    if (drms_[i]->HandlesDisplay(display & ~DRM_CONNECTOR_SPILT_MODE_MASK))
+    if (drms_[i]->HandlesDisplay(display & ~DRM_CONNECTOR_SPLIT_MODE_MASK))
       return importers_[i];
   }
   return NULL;
@@ -325,7 +325,7 @@ int ResourceManager::WriteBackUseRga(int display){
     iWBWidth_ = dpy_ctx->framebuffer_width;
     iWBHeight_ = dpy_ctx->framebuffer_height;
     iWBFormat_ = HAL_PIXEL_FORMAT_RGBA_8888;
-  }else{
+  } else {
     iWBWidth_  = mWBMode_.h_display();
     iWBHeight_ = mWBMode_.v_display();
     iWBFormat_ = HAL_PIXEL_FORMAT_RGBA_8888;
@@ -366,7 +366,7 @@ int ResourceManager::EnableWriteBackMode(int display){
       HWC2_ALOGE("WriteBack has bind display %d, so display=%d WB request can't handle.",
                 iWriteBackDisplayId_, display);
       return -1;
-    }else{
+    } else {
       bEnableWriteBackRef_++;
       return 0;
     }
@@ -415,7 +415,7 @@ int ResourceManager::UpdateWriteBackResolutionUseVop(int display){
   if(tempWBWidth == iWBWidth_ &&
      tempWBHeight == iWBHeight_){
     return 0;
-  }else{
+  } else {
     HWC2_ALOGI("display=%d update WriteBack resolution(%dx%d)=>(%dx%d)",
                 display, iWBWidth_, iWBHeight_,
                 currentMode.width(), currentMode.height());
@@ -528,7 +528,7 @@ std::shared_ptr<DrmBuffer> ResourceManager::GetResetWBBuffer(){
     // if((buffer.mBufferInfo_.uDataSpace_ & HAL_DATASPACE_STANDARD_BT709) == HAL_DATASPACE_STANDARD_BT709){
     //   dst.color_space_mode = IM_YUV_TO_RGB_BT709_LIMIT;
     //   SVEP_ALOGD_IF("color_space_mode = BT709 dataspace=0x%" PRIx64,buffer.mBufferInfo_.uDataSpace_);
-    // }else{
+    // } else {
     //   SVEP_ALOGD_IF("color_space_mode = BT601 dataspace=0x%" PRIx64,buffer.mBufferInfo_.uDataSpace_);
     // }
 
@@ -640,7 +640,7 @@ int ResourceManager::OutputWBBuffer(int display_id,
   // if((srcBuffer.mBufferInfo_.uDataSpace_ & HAL_DATASPACE_STANDARD_BT709) == HAL_DATASPACE_STANDARD_BT709){
   //   dst.color_space_mode = IM_YUV_TO_RGB_BT709_LIMIT;
   //   SVEP_ALOGD_IF("color_space_mode = BT709 dataspace=0x%" PRIx64,srcBuffer.mBufferInfo_.uDataSpace_);
-  // }else{
+  // } else {
   //   SVEP_ALOGD_IF("color_space_mode = BT601 dataspace=0x%" PRIx64,srcBuffer.mBufferInfo_.uDataSpace_);
   // }
 
@@ -656,7 +656,7 @@ int ResourceManager::OutputWBBuffer(int display_id,
   if(im_state == IM_STATUS_SUCCESS){
     HWC2_ALOGD_IF_VERBOSE("call im2d convert to rgb888 Success");
     *retire_fence = -1;
-  }else{
+  } else {
     HWC2_ALOGD_IF_DEBUG("call im2d fail, ret=%d Error=%s", im_state, imStrError(im_state));
     *retire_fence = -1;
     return -1;

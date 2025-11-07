@@ -49,6 +49,7 @@
 // #include <linux/kernel.h>
 
 #include <stdint.h>
+#include <vector>
 
 #include <cutils/native_handle.h>
 #include <utils/Errors.h>

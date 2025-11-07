@@ -202,7 +202,7 @@ int DrmGenericImporter::ImportBuffer(buffer_handle_t handle, hwc_drm_bo_t *bo) {
       bo->pitches[0] = bo->byte_stride;
       bo->pitches[1] = bo->pitches[0]*2;
     }
-  }else{
+  } else {
     bo->pitches[0] = bo->byte_stride;
     if(DrmFormatToPlaneNum(bo->format) == 2){
         bo->pitches[1] = bo->pitches[0];
@@ -219,7 +219,7 @@ int DrmGenericImporter::ImportBuffer(buffer_handle_t handle, hwc_drm_bo_t *bo) {
       if(bo->offsets[1] == 0){
         bo->offsets[1] = bo->offsets[0] + bo->pitches[0] * bo->height_stride;
       }
-    }else{
+    } else {
       bo->gem_handles[1] = gem_handle;
       if(bo->offsets[1] == 0){
         bo->offsets[1] = bo->offsets[0] + bo->pitches[1] * bo->height_stride;

@@ -113,54 +113,54 @@ int DrmCrtc::Init() {
   b_can_overscan_ = true;
   ret = drm_->GetCrtcProperty(*this, "left margin", &left_margin_property_);
   if (ret) {
-    ALOGE("Failed to get left margin property");
+    ALOGW("Failed to get left margin property");
     b_can_overscan_ = false;
   }
   ret = drm_->GetCrtcProperty(*this, "right margin", &right_margin_property_);
   if (ret) {
-    ALOGE("Failed to get right margin property");
+    ALOGW("Failed to get right margin property");
     b_can_overscan_ = false;
   }
   ret = drm_->GetCrtcProperty(*this, "top margin", &top_margin_property_);
   if (ret) {
-    ALOGE("Failed to get top margin property");
+    ALOGW("Failed to get top margin property");
     b_can_overscan_ = false;
   }
   ret = drm_->GetCrtcProperty(*this, "bottom margin", &bottom_margin_property_);
   if (ret) {
-    ALOGE("Failed to get bottom margin property");
+    ALOGW("Failed to get bottom margin property");
     b_can_overscan_ = false;
   }
 
   ret = drm_->GetCrtcProperty(*this, "OUT_FENCE_PTR", &out_fence_ptr_property_);
   if (ret) {
-    ALOGE("Failed to get OUT_FENCE_PTR property");
+    ALOGW("Failed to get OUT_FENCE_PTR property");
   }
 
   ret = drm_->GetCrtcProperty(*this, "SOC_ID", &soc_type_property_);
   if (ret) {
-    ALOGE("Failed to get SOC_ID property");
+    ALOGW("Failed to get SOC_ID property");
   }
   std::tie(ret, soc_id_) = soc_type_property_.value();
   if(ret)
-    ALOGE("Failed to get SOC_ID value");
+    ALOGW("Failed to get SOC_ID value");
 
   ret = drm_->GetCrtcProperty(*this, "PORT_ID", &port_id_property_);
   if (ret) {
-    ALOGE("Failed to get PORT_ID property");
+    ALOGW("Failed to get PORT_ID property");
   }
   std::tie(ret, port_id_) = port_id_property_.value();
   if(ret)
-    ALOGE("Failed to get PORT_ID value");
+    ALOGW("Failed to get PORT_ID value");
 
   ret = drm_->GetCrtcProperty(*this, "ACLK", &aclk_property_);
   if (ret) {
-    ALOGE("Failed to get ACLK property");
+    ALOGW("Failed to get ACLK property");
     aclk_=0;
-  }else{
+  } else {
     std::tie(ret, aclk_) = aclk_property_.value();
     if(ret){
-      ALOGE("Failed to get ACLK value");
+      ALOGW("Failed to get ACLK value");
     }
   }
 
@@ -168,8 +168,8 @@ int DrmCrtc::Init() {
   plane_mask_=0;
   ret = drm_->GetCrtcProperty(*this, "PLANE_MASK", &plane_mask_property_);
   if (ret) {
-    ALOGE("Failed to get plane_mask property");
-  }else{
+    ALOGW("Failed to get plane_mask property");
+  } else {
 
     if(isRK3588(soc_id_)){
       for(int i = 0; i < ARRAY_SIZE(plane_mask_names_rk3588); i++){
@@ -217,23 +217,23 @@ int DrmCrtc::Init() {
   // GAMMA LUT
   ret = drm_->GetCrtcProperty(*this, "GAMMA_LUT", &gamma_lut_property_);
   if (ret) {
-    ALOGE("Failed to get GAMMA_LUT property");
+    ALOGW("Failed to get GAMMA_LUT property");
   }
 
   ret = drm_->GetCrtcProperty(*this, "GAMMA_LUT_SIZE", &gamma_lut_size_property_);
   if (ret) {
-    ALOGE("Failed to get GAMMA_LUT_SIZE property");
+    ALOGW("Failed to get GAMMA_LUT_SIZE property");
   }
 
   // CUBIC LUT
   ret = drm_->GetCrtcProperty(*this, "CUBIC_LUT", &cubic_lut_property_);
   if (ret) {
-    ALOGE("Failed to get CUBIC_LUT property");
+    ALOGW("Failed to get CUBIC_LUT property");
   }
 
   ret = drm_->GetCrtcProperty(*this, "CUBIC_LUT_SIZE", &cubic_lut_size_property_);
   if (ret) {
-    ALOGE("Failed to get CUBIC_LUT_SIZE property");
+    ALOGW("Failed to get CUBIC_LUT_SIZE property");
   }
 
   // OUTPUT_WIDTH / OUTPUT_DCLK 用来计算VP的输出能力，计算公式为：
@@ -242,33 +242,33 @@ int DrmCrtc::Init() {
   //   drmModeModeInfo.htotal * drmModeModeInfo.vtotal * drmModeModeInfo.vrefresh <= OUTPUT_DCLK
   ret = drm_->GetCrtcProperty(*this, "OUTPUT_WIDTH", &output_width_property_);
   if (ret) {
-    ALOGE("Failed to get OUTPUT_WIDTH property");
-  }else{
+    ALOGW("Failed to get OUTPUT_WIDTH property");
+  } else {
     std::tie(ret, output_width_) = output_width_property_.range_max();
     if(ret){
-      ALOGE("Failed to get OUTPUT_WIDTH value");
+      ALOGW("Failed to get OUTPUT_WIDTH value");
     }
   }
 
   ret = drm_->GetCrtcProperty(*this, "OUTPUT_DCLK", &output_dclk_property_);
   if (ret) {
-    ALOGE("Failed to get OUTPUT_DCLK property");
-  }else{
+    ALOGW("Failed to get OUTPUT_DCLK property");
+  } else {
     std::tie(ret, output_dclk_) = output_dclk_property_.range_max();
     if(ret){
-      ALOGE("Failed to get OUTPUT_DCLK value");
+      ALOGW("Failed to get OUTPUT_DCLK value");
     }
   }
 
-  if(isDrmVerison44(drm_version_)){
+  if(isDrmVersion44(drm_version_)){
     // Nothing.
-  }else if(isDrmVerison419(drm_version_)){
+  }else if(isDrmVersion419(drm_version_)){
     // ALPHA_SCALE
     uint64_t alpha_scale = 0;
     b_can_alpha_scale_ = true;
     ret = drm_->GetCrtcProperty(*this, "ALPHA_SCALE", &alpha_scale_property_);
     if (ret) {
-      ALOGE("Failed to get alpha_scale_property property");
+      ALOGW("Failed to get alpha_scale_property property");
     }
     std::tie(alpha_scale, ret) = alpha_scale_property_.value();
     if(alpha_scale == 0)
@@ -277,7 +277,7 @@ int DrmCrtc::Init() {
     // FEATURE: afbc
     ret = drm_->GetCrtcProperty(*this, "FEATURE", &feature_property_);
     if (ret)
-      ALOGE("Could not get FEATURE property");
+      ALOGW("Could not get FEATURE property");
 
     uint64_t feature=0;
     b_can_afbc_ = false;
@@ -305,7 +305,7 @@ int DrmCrtc::Init() {
       }
     }
 
-  }else if(isDrmVerison510(drm_version_) || isDrmVerison6_1(drm_version_) ){
+  }else if(isDrmVersion510(drm_version_) || isDrmVersion6_1(drm_version_) ){
 
     // FEATURE: alpha_scale / HDR10 / Next_HDR
     ret = drm_->GetCrtcProperty(*this, "FEATURE", &feature_property_);
@@ -335,19 +335,19 @@ int DrmCrtc::Init() {
   int min_refresh_rate = 0;
   ret = drm_->GetCrtcProperty(*this, "variable refresh rate", &variable_refresh_rate_);
   if (ret)
-    ALOGE("Could not get variable_refresh_rate property");
+    ALOGW("Could not get variable_refresh_rate property");
   else{
     std::tie(ret,variable_refresh_rate) = variable_refresh_rate_.value();
   }
   ret = drm_->GetCrtcProperty(*this, "max refresh rate", &max_refresh_rate_);
   if (ret)
-    ALOGE("Could not get max_refresh_rate property");
+    ALOGW("Could not get max_refresh_rate property");
   else{
     std::tie(ret,max_refresh_rate) = max_refresh_rate_.value();
   }
   ret = drm_->GetCrtcProperty(*this, "min refresh rate", &min_refresh_rate_);
   if (ret)
-    ALOGE("Could not get min_refresh_rate_ property");
+    ALOGW("Could not get min_refresh_rate_ property");
   else{
     std::tie(ret,min_refresh_rate) = min_refresh_rate_.value();
   }
@@ -359,11 +359,11 @@ int DrmCrtc::Init() {
 
   ret = drm_->GetCrtcProperty(*this, "HDR_EXT_DATA", &hdr_ext_data_);
   if (ret)
-    ALOGE("Could not get hdr_ext_data_ property");
+    ALOGW("Could not get hdr_ext_data_ property");
 
   ret = drm_->GetCrtcProperty(*this, "IS_VIRTUAL", &is_virtual_);
   if (ret)
-    ALOGE("Could not get IS_VIRTUAL property");
+    ALOGW("Could not get IS_VIRTUAL property");
 
   HWC2_ALOGD_IF_DEBUG("crtc-id=%d b_can_alpha_scale_=%d b_can_hdr10_=%d b_can_next_hdr_=%d",
     id_, b_can_alpha_scale_, b_can_hdr10_, b_can_next_hdr_);

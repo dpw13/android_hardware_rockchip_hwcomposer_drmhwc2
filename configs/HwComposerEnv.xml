@@ -2,7 +2,7 @@
 <!-- HwComposerEnv module xml -->
 <HwComposerEnv Version="1.1.1" >
   <!--
-    DsiplayMode:
+    DisplayMode:
       Mode: 0=None 1=Slicing 2=Presentation
       FbWidth: Framebuffer Width
       FbHeight: Framebuffer Width
@@ -31,7 +31,7 @@
                   |   3840    |   1920    |          - FbWidth = 5760
                                                      - ConnectorCnt = 4
   -->
-  <DsiplayMode Mode="0" FbWidth="11520" FbHeight="1080" ConnectorCnt="4">
+  <DisplayMode Mode="0" FbWidth="11520" FbHeight="1080" ConnectorCnt="4">
     <Connector>
       <!--
         Example 1 - Slicing-6x1 1920x1080:
@@ -121,5 +121,5 @@
       <DstW>0</DstW>    <!-- unuse , reserved-->
       <DstH>0</DstH>    <!-- unuse , reserved-->
     </Connector>
-  </DsiplayMode>
+  </DisplayMode>
 </HwComposerEnv>

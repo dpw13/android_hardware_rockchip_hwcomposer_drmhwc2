@@ -138,23 +138,23 @@ int DrmPlane::Init() {
 
   ret = drm_->GetPlaneProperty(*this, "ZPOS", &zpos_property_);
   if (ret){
-    ALOGE("Could not get ZPOS property, try to get zpos property");
     ret = drm_->GetPlaneProperty(*this, "zpos", &zpos_property_);
     if (ret)
-      ALOGE("Could not get zpos property");
+      ALOGW("Could not get ZPOS or zpos property");
   }
 
   ret = drm_->GetPlaneProperty(*this, "SHARE_FLAGS", &area_id_property_);
   if (ret)
-    ALOGE("Could not get AREA_ID property");
+    ALOGW("Could not get SHARE_FLAGS property");
 
   ret = drm_->GetPlaneProperty(*this, "SHARE_ID", &share_id_property_);
   if (ret)
-    ALOGE("Could not get SHARE_ID property");
+    ALOGW("Could not get SHARE_ID property");
 
   ret = drm_->GetPlaneProperty(*this, "FEATURE", &feature_property_);
   if (ret)
-    ALOGE("Could not get FEATURE property");
+    ALOGW("Could not get FEATURE property");
+
   std::tie(ret,b_scale_)   = feature_property_.value_bitmask("scale");
   std::tie(ret,b_alpha_)   = feature_property_.value_bitmask("alpha");
   std::tie(ret,b_hdr2sdr_)   = feature_property_.value_bitmask("hdr2sdr");
@@ -185,7 +185,7 @@ int DrmPlane::Init() {
   rotate_ = DRM_PLANE_ROTATION_0;
   ret = drm_->GetPlaneProperty(*this, "rotation", &rotation_property_);
   if (ret)
-    ALOGE("Could not get FEATURE property");
+    ALOGW("Could not get rotation property");
   else{
     for(int i = 0; i < ARRAY_SIZE(plane_rotation_type_names); i++){
       bool find_name = false;
@@ -199,73 +199,73 @@ int DrmPlane::Init() {
 
   ret = drm_->GetPlaneProperty(*this, "NAME", &name_property_);
   if (ret)
-    ALOGE("Could not get NAME property");
+    ALOGW("Could not get NAME property");
   else{
     mark_type_by_name();
   }
 
   ret = drm_->GetPlaneProperty(*this, "INPUT_WIDTH", &input_w_property_);
   if (ret)
-    ALOGE("Could not get INPUT_WIDTH property");
+    ALOGW("Could not get INPUT_WIDTH property");
   else{
     uint64_t input_w_max=0;
     std::tie(ret,input_w_max) = input_w_property_.range_max();
     if(!ret)
       input_w_max_ = input_w_max;
     else
-      ALOGE("Could not get INPUT_WIDTH range_max property");
+      ALOGW("Could not get INPUT_WIDTH range_max property");
   }
   ret = drm_->GetPlaneProperty(*this, "INPUT_HEIGHT", &input_h_property_);
   if (ret)
-    ALOGE("Could not get INPUT_HEIGHT property");
+    ALOGW("Could not get INPUT_HEIGHT property");
   else{
     uint64_t input_h_max=0;
     std::tie(ret,input_h_max) = input_h_property_.range_max();
     if(!ret)
       input_h_max_ = input_h_max;
     else
-      ALOGE("Could not get INPUT_HEIGHT range_max property");
+      ALOGW("Could not get INPUT_HEIGHT range_max property");
   }
 
   ret = drm_->GetPlaneProperty(*this, "OUTPUT_WIDTH", &output_w_property_);
   if (ret)
-    ALOGE("Could not get OUTPUT_WIDTH property");
+    ALOGW("Could not get OUTPUT_WIDTH property");
   else{
     uint64_t output_w_max=0;
     std::tie(ret,output_w_max) = output_w_property_.range_max();
     if(!ret)
       output_w_max_ = output_w_max;
     else
-      ALOGE("Could not get OUTPUT_WIDTH range_max property");
+      ALOGW("Could not get OUTPUT_WIDTH range_max property");
   }
 
   ret = drm_->GetPlaneProperty(*this, "OUTPUT_HEIGHT", &output_h_property_);
   if (ret)
-    ALOGE("Could not get OUTPUT_HEIGHT property");
+    ALOGW("Could not get OUTPUT_HEIGHT property");
   else{
     uint64_t output_h_max=0;
     std::tie(ret,output_h_max) = output_h_property_.range_max();
     if(!ret)
       output_h_max_ = output_h_max;
     else
-      ALOGE("Could not get OUTPUT_HEIGHT range_max property");
+      ALOGW("Could not get OUTPUT_HEIGHT range_max property");
   }
 
   ret = drm_->GetPlaneProperty(*this, "SCALE_RATE", &scale_rate_property_);
   if (ret)
-    ALOGE("Could not get SCALE_RATE property");
+    ALOGW("Could not get SCALE_RATE property");
   else{
     uint64_t scale_rate=0;
     std::tie(ret,scale_rate) = scale_rate_property_.range_max();
     if(!ret)
       scale_min_ = 1/(scale_rate * 1.0);
     else
-      ALOGE("Could not get SCALE_RATE range_min property");
+      ALOGW("Could not get SCALE_RATE range_min property");
     std::tie(ret,scale_rate) = scale_rate_property_.range_min();
     if(!ret)
       scale_max_ = scale_rate;
     else
-      ALOGE("Could not get SCALE_RATE range_max property");
+      ALOGW("Could not get SCALE_RATE range_max property");
 
     if(isRK356x(soc_id_)){
       if(win_type_ & (DRM_PLANE_TYPE_SMART0_MASK | DRM_PLANE_TYPE_SMART1_MASK)){
@@ -278,25 +278,24 @@ int DrmPlane::Init() {
 
   ret = drm_->GetPlaneProperty(*this, "ASYNC_COMMIT", &async_commit_property_);
   if (ret) {
-    ALOGE("Could not get ASYNC_COMMIT property");
+    ALOGW("Could not get ASYNC_COMMIT property");
   }
 
   // Kernel 6.1 更名使用 COLOR_ENCODING 与 COLOR_RANGE 替代 COLOR_SPACE
-  if(gIsDrmVerison6_1()){
+  if(gIsDrmVersion6_1()){
     ret = drm_->GetPlaneProperty(*this, "COLOR_ENCODING", &kernel6_1_color_encoding_ );
     if (ret) {
-      ALOGE("Could not get COLOR_ENCODING property");
+      ALOGW("Could not get COLOR_ENCODING property");
     }
 
     ret = drm_->GetPlaneProperty(*this, "COLOR_RANGE", &kernel6_1_color_range_);
     if (ret) {
-      ALOGE("Could not get COLOR_RANGE property");
+      ALOGW("Could not get COLOR_RANGE property");
     }
-  }else{
+  } else {
     ret = drm_->GetPlaneProperty(*this, "COLOR_SPACE", &colorspace_property_);
     if (ret)
-      ALOGI("Could not get colorspace property");
-
+      ALOGI("Could not get COLOR_SPACE property");
   }
 
 
@@ -533,7 +532,7 @@ void DrmPlane::mark_type_by_name(){
         break;
       }
     }
-  }else{
+  } else {
     HWC2_ALOGE("Can't find soc_id is %x",soc_id_);
   }
 
@@ -716,10 +715,10 @@ bool DrmPlane::is_support_scale(float scale_rate){
       return (scale_rate > scale_min_) && (scale_rate <= scale_max_);
     else
       return scale_rate == 1.0;
-  }else{
+  } else {
     if(get_scale()){
       return (scale_rate >= scale_min_) && (scale_rate <= scale_max_);
-    }else{
+    } else {
       return scale_rate == 1.0;
     }
   }
@@ -746,7 +745,7 @@ bool DrmPlane::is_support_format(uint32_t format, bool afbcd){
                format == DRM_FORMAT_BGR888 ||
                format == DRM_FORMAT_BGR565 ){
         return true;
-      }else{
+      } else {
         return false;
       }
     }else if((win_type_ & PLANE_RK3588_ALL_ESMART_MASK) > 0 && !afbcd)
@@ -767,7 +766,7 @@ bool DrmPlane::is_support_format(uint32_t format, bool afbcd){
   }else if(isRK3562(soc_id_)){
     if(!afbcd){
       return support_format_list.count(format);
-    }else{
+    } else {
       return false;
     }
   }else if(isRK356x(soc_id_)){
@@ -784,7 +783,7 @@ bool DrmPlane::is_support_format(uint32_t format, bool afbcd){
         return support_format_list.count(format);
       else
         return false;
-  }else{
+  } else {
       return false;
   }
 }
@@ -818,10 +817,10 @@ bool DrmPlane::is_support_scale_8k(float scale_rate){
   if(get_scale()){
     if((win_type_ & PLANE_RK3588_ALL_CLUSTER_MASK) > 0){
       return (scale_rate >= 0.9) && (scale_rate <= 1.1);
-    }else{
+    } else {
       return (scale_rate >= scale_min_) && (scale_rate <= scale_max_);
     }
-  }else{
+  } else {
     return scale_rate == 1.0;
   }
 }

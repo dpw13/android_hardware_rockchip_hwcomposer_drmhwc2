@@ -255,7 +255,7 @@ int DrmDisplayComposition::CreateAndAssignReleaseFences(SyncTimeline &sync_timel
         layer->pRgaBuffer_->SetReleaseFence(dup(layer->release_fence->getFd()));
         HWC2_ALOGD_IF_DEBUG(" Create RgaReleaseFence(%s) Sucess: frame = %" PRIu64 " LayerName=%s",acBuf, frame_no_, layer->sLayerName_.c_str());
       }
-    }else{
+    } else {
       HWC2_ALOGE(" Create ReleaseFence(%s) Fail!: frame = %" PRIu64 " LayerName=%s",acBuf, frame_no_, layer->sLayerName_.c_str());
       return -1;
     }

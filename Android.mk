@@ -59,7 +59,6 @@ LOCAL_SHARED_LIBRARIES := \
   liblog \
   libui \
   libutils \
-  libsync_vendor \
   libtinyxml2 \
   libbaseparameter \
   librga
@@ -119,7 +118,10 @@ LOCAL_SRC_FILES := \
   rockchip/common/drmbuffer.cpp \
   rockchip/common/hdr/drmhdrparser.cpp \
   rockchip/producer/drmvideoproducer.cpp \
-  rockchip/producer/vpcontext.cpp
+  rockchip/producer/vpcontext.cpp \
+  ../../../../system/core/libsync/sync.c
+
+# TODO: libsync hack above
 
 
 LOCAL_CPPFLAGS += \
@@ -132,7 +134,7 @@ LOCAL_CPPFLAGS += \
   -DUSE_NO_ASPECT_RATIO \
   -fPIC
 
-ifneq (1,$(strip $(shell expr $(PLATFORM_SDK_VERSION) \< 31)))
+ifeq (true,$(call math_gt_or_eq,$(PLATFORM_SDK_VERSION),31))
 LOCAL_CFLAGS += -DANDROID_S
 LOCAL_HEADER_LIBRARIES += \
   libhardware_rockchip_headers
@@ -140,7 +142,7 @@ endif
 
 
 # API 30 -> Android 11.0
-ifneq (1,$(strip $(shell expr $(PLATFORM_SDK_VERSION) \< 30)))
+ifeq (true,$(call math_gt_or_eq,$(PLATFORM_SDK_VERSION),30))
 LOCAL_C_INCLUDES += \
     hardware/rockchip/hwcomposer/drmhwc2/include
 LOCAL_CPPFLAGS += -DANDROID_R
@@ -168,7 +170,7 @@ endif
 
 # Mali config:
 # API 29 -> Android 10.0
-ifneq (1,$(strip $(shell expr $(PLATFORM_SDK_VERSION) \< 29)))
+ifeq (true,$(call math_gt_or_eq,$(PLATFORM_SDK_VERSION),29))
 LOCAL_CPPFLAGS += -DANDROID_Q
 ifneq (,$(filter mali-tDVx mali-G52, $(TARGET_BOARD_PLATFORM_GPU)))
 LOCAL_C_INCLUDES += \
@@ -202,7 +204,7 @@ LOCAL_SHARED_LIBRARIES += \
 LOCAL_CPPFLAGS += \
 	-DUSE_HDR_PARSER=1
 # API 28/29 -> Android 9.0
-ifeq (0,$(strip $(shell expr $(PLATFORM_SDK_VERSION) \> 29)))
+ifeq (true,$(call math_lt_or_eq,$(PLATFORM_SDK_VERSION),29))
 LOCAL_CPPFLAGS += -DANDROID_P=1
 LOCAL_C_INCLUDES += \
   hardware/rockchip/libgralloc/ \
@@ -277,7 +279,7 @@ LOCAL_REQUIRED_MODULES += \
 	HwComposerEnv.xml
 
 # API 26 -> Android 8.0
-ifeq (1,$(strip $(shell expr $(PLATFORM_SDK_VERSION) \>= 26)))
+ifeq (true,$(call math_gt_or_eq,$(PLATFORM_SDK_VERSION),26))
 LOCAL_PROPRIETARY_MODULE := true
 endif
 
@@ -296,7 +298,7 @@ LOCAL_MODULE_CLASS := SHARED_LIBRARIES
 LOCAL_MODULE_SUFFIX := $(TARGET_SHLIB_SUFFIX)
 include $(BUILD_SHARED_LIBRARY)
 
-## copy configs/*.xml from etc to /vendor/etc/init/hw
+## copy configs/*.xml from etc to /vendor/etc
 include $(CLEAR_VARS)
 LOCAL_MODULE := HwComposerEnv.xml
 LOCAL_PROPRIETARY_MODULE := true
@@ -305,7 +307,7 @@ LOCAL_SRC_FILES := configs/HwComposerEnv.xml
 include $(BUILD_PREBUILT)
 
 ifeq ($(strip $(BOARD_USES_LIBSVEP)),true)
-## copy configs/*.xml from etc to /vendor/etc/init/hw
+## copy configs/*.xml from etc to /vendor/etc
 include $(CLEAR_VARS)
 LOCAL_MODULE := HwcSvepEnv.xml
 LOCAL_PROPRIETARY_MODULE := true

@@ -37,6 +37,7 @@
 #define LOG_TAG "drm-type"
 
 #include "rockchip/drmtype.h"
+#include "rockchip/drmgralloc.h"
 #include <drm_fourcc.h>
 #include <hardware/gralloc.h>
 #include <log/log.h>

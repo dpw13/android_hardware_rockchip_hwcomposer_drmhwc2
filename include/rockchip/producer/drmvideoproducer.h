@@ -37,8 +37,8 @@ public:
   bool IsValid();
   // Create tunnel connection.
   int CreateConnection(int display_id, int tunnel_id);
-  // Destory Connection
-  int DestoryConnection(int display_id, int tunnel_id);
+  // Destroy Connection
+  int DestroyConnection(int display_id, int tunnel_id);
   // Get Last video buffer
   std::shared_ptr<DrmBuffer> AcquireBuffer(int display_id,
                                            int tunnel_id,

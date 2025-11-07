@@ -88,7 +88,7 @@ int DrmHdrParser::InitNextHdr(){
     if (dovi_lib_handle == NULL) {
         HWC2_ALOGD_IF_ERR("cat not open %s\n", DOVI_PARSER_LIB);
         return -1;
-    }else{
+    } else {
         dovi_ops.init = (dovi_init_func)dlsym(dovi_lib_handle, "dovi_init");
         dovi_ops.parser = (dovi_parser_func)dlsym(dovi_lib_handle, "dovi_parser");
         dovi_ops.destroy = (dovi_destroy_func)dlsym(dovi_lib_handle, "dovi_deinit");
@@ -113,7 +113,7 @@ int DrmHdrParser::InitVividHdr(){
     if (vivid_lib_handle == NULL) {
         HWC2_ALOGD_IF_ERR("cat not open %s\n", VIVID_PARSER_LIB);
         return -1;
-    }else{
+    } else {
         vivid_ops.parser = (vivid_parser_func)dlsym(vivid_lib_handle, "_Z10hdr_parserP22rk_hdr_parser_params_t");
         vivid_ops.parser_hdr = (hdr_format_parser_func)dlsym(vivid_lib_handle, "_Z17hdr_format_parserP22rk_hdr_parser_params_tP17rk_hdr_fmt_info_t");
         if(vivid_ops.parser  == NULL ||
@@ -173,7 +173,7 @@ int DrmHdrParser::NextHdrParser(dovi_handle_t dovi_handle, dovi_parser_param_s* 
 
   return 0;
 }
-void DrmHdrParser::NextHdrDestoryHandle(int display, uint32_t layer_id){
+void DrmHdrParser::NextHdrDestroyHandle(int display, uint32_t layer_id){
   if(dovi_lib_handle == NULL){
     return;
   }

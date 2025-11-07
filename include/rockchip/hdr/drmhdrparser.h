@@ -34,7 +34,7 @@ public:
   // NextHdr
   void* NextHdrCreatHandle(int display, uint32_t layer_id);
   int NextHdrParser(dovi_handle_t dovi_handle, dovi_parser_param_s* param);
-  void NextHdrDestoryHandle(int display, uint32_t layer_id);
+  void NextHdrDestroyHandle(int display, uint32_t layer_id);
 
   // RK3528 Metadata hdr parser
   int MetadataHdrParser(rk_hdr_parser_params_t* p_hdr_parser_params);

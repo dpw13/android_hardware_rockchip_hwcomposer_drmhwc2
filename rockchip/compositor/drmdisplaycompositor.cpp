@@ -448,7 +448,7 @@ int DrmDisplayCompositor::CheckOverscan(drmModeAtomicReqPtr pset, DrmCrtc* crtc,
   if(!ret){
     if(display == HWC_DISPLAY_PRIMARY){
       property_get("persist.vendor.overscan.main", overscan_value, "overscan 100,100,100,100");
-    }else{
+    } else {
       property_get("persist.vendor.overscan.aux", overscan_value, "overscan 100,100,100,100");
     }
   }
@@ -717,7 +717,7 @@ int DrmDisplayCompositor::CollectModeSetInfo(drmModeAtomicReqPtr pset,
       if(ret){
         ALOGE("display %d enable hdr fail. datespace=%x",
                 display_, display_comp->dataspace());
-      }else{
+      } else {
         HWC2_ALOGD_IF_INFO("%s HDR mode %s.", display_comp->hdr_mode() ? "Enable" : "Disable",
                                               display_comp->has_10bit_Yuv() ? "10bit" : "8bit");
         request_mode_set_.hdr_.mode_    = display_comp->hdr_mode();
@@ -726,7 +726,7 @@ int DrmDisplayCompositor::CollectModeSetInfo(drmModeAtomicReqPtr pset,
         need_mode_set_ = true;
       }
     }
-  }else{ // 进入 Metadata Hdr 状态
+  } else { // 进入 Metadata Hdr 状态
     for(auto &layer : display_comp->layers()){
       if(layer.IsMetadataHdr_){
         // 进入HDR10/SDR的处理逻辑
@@ -740,7 +740,7 @@ int DrmDisplayCompositor::CollectModeSetInfo(drmModeAtomicReqPtr pset,
                                                               layer.bYuv10bit_);
         if(ret){
           ALOGE("display %d enable hdr fail.", display_);
-        }else{
+        } else {
           HWC2_ALOGD_IF_INFO("%s HDR mode %s.", display_comp->hdr_mode() ? "Enable" : "Disable",
                                             display_comp->has_10bit_Yuv() ? "10bit" : "8bit");
           request_mode_set_.hdr_.mode_    = display_comp->hdr_mode();
@@ -764,7 +764,7 @@ int DrmDisplayCompositor::CollectModeSetInfo(drmModeAtomicReqPtr pset,
         if (ret < 0) {
           HWC2_ALOGE("Failed to add metadata_hdr crtci-id=%d hdr_ext_data-prop[%d]",
                       crtc->id(), crtc->hdr_ext_data().id());
-        }else{
+        } else {
           HWC2_ALOGD_IF_INFO("%s MetadataHdr mode.", display_comp->hdr_mode() ? "Enable" : "Disable");
           request_mode_set_.hdr_.mode_    = display_comp->hdr_mode();
           request_mode_set_.hdr_.bHasYuv10bit_  = display_comp->has_10bit_Yuv();
@@ -805,7 +805,7 @@ int DrmDisplayCompositor::UpdateSidebandState() {
 
   DrmVideoProducer* dvp = DrmVideoProducer::getInstance();
   if(!dvp->IsValid()){
-    HWC2_ALOGD_IF_ERR("SidebandStream: DrmVideoProducer is invalidate.");
+    HWC2_ALOGD_IF_ERR("SidebandStream: DrmVideoProducer is invalid.");
     return -1;
   }
 
@@ -819,7 +819,7 @@ int DrmDisplayCompositor::UpdateSidebandState() {
         drawing_sideband2_.enable_ = current_sideband2_.enable_;
         drawing_sideband2_.tunnel_id_ = current_sideband2_.tunnel_id_;
         drawing_sideband2_.buffer_ = current_sideband2_.buffer_;
-      }else{ //  1-2. 如果 ct > 0, dt > 0 : 切换 sideband
+      } else { //  1-2. 如果 ct > 0, dt > 0 : 切换 sideband
         // 连接改变，断开连接前，先释放上一帧 ReleaseFence
         if(drawing_sideband2_.buffer_ != NULL){
           if(dvp->SignalReleaseFence(display_,
@@ -830,19 +830,19 @@ int DrmDisplayCompositor::UpdateSidebandState() {
           }
         }
         // 断开旧连接
-        int ret = dvp->DestoryConnection(display_, drawing_sideband2_.tunnel_id_);
+        int ret = dvp->DestroyConnection(display_, drawing_sideband2_.tunnel_id_);
         if(ret){
-          HWC2_ALOGE("SidebandStream: display-id=%d DestoryConnection old tunnel-id=%" PRIu64 " fail.",
+          HWC2_ALOGE("SidebandStream: display-id=%d DestroyConnection old tunnel-id=%" PRIu64 " fail.",
                       display_, drawing_sideband2_.tunnel_id_);
-        }else{
-          HWC2_ALOGI("SidebandStream: display-id=%d DestoryConnection old tunnel-id=%" PRIu64 " Success.",
+        } else {
+          HWC2_ALOGI("SidebandStream: display-id=%d DestroyConnection old tunnel-id=%" PRIu64 " Success.",
                       display_, drawing_sideband2_.tunnel_id_);
         }
         drawing_sideband2_.enable_ = current_sideband2_.enable_;
         drawing_sideband2_.tunnel_id_ = current_sideband2_.tunnel_id_;
         drawing_sideband2_.buffer_ = current_sideband2_.buffer_;
       }
-    }else{ //  1-3. 如果 ct == 0 , dt > 0 : 关闭 sideband
+    } else { //  1-3. 如果 ct == 0 , dt > 0 : 关闭 sideband
         if(drawing_sideband2_.buffer_ != NULL){
           if(dvp->SignalReleaseFence(display_,
                                     drawing_sideband2_.tunnel_id_,
@@ -852,12 +852,12 @@ int DrmDisplayCompositor::UpdateSidebandState() {
           }
         }
         // 断开旧连接
-        int ret = dvp->DestoryConnection(display_, drawing_sideband2_.tunnel_id_);
+        int ret = dvp->DestroyConnection(display_, drawing_sideband2_.tunnel_id_);
         if(ret){
-          HWC2_ALOGE("SidebandStream: display-id=%d DestoryConnection old tunnel-id=%" PRIu64 " fail.",
+          HWC2_ALOGE("SidebandStream: display-id=%d DestroyConnection old tunnel-id=%" PRIu64 " fail.",
                       display_, drawing_sideband2_.tunnel_id_);
-        }else{
-          HWC2_ALOGI("SidebandStream: display-id=%d DestoryConnection old tunnel-id=%" PRIu64 " Success.",
+        } else {
+          HWC2_ALOGI("SidebandStream: display-id=%d DestroyConnection old tunnel-id=%" PRIu64 " Success.",
                       display_, drawing_sideband2_.tunnel_id_);
         }
         drawing_sideband2_.enable_ = current_sideband2_.enable_;
@@ -934,7 +934,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
           return ret;
         }
       }
-    }else{
+    } else {
       DisableWritebackCommit(pset, drm->GetWritebackConnectorForDisplay(0));
     }
   }
@@ -946,7 +946,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
       if(ret < 0){
         return ret;
       }
-    }else{
+    } else {
       ret = drmModeAtomicAddProperty(pset, crtc->id(), crtc->left_margin_property().id(), 100) < 0  ||
                 drmModeAtomicAddProperty(pset, crtc->id(), crtc->right_margin_property().id(), 100) < 0 ||
                 drmModeAtomicAddProperty(pset, crtc->id(), crtc->top_margin_property().id(), 100) < 0   ||
@@ -974,7 +974,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
       DrmConnector *mirror_connector = drm->GetConnectorForDisplay(mirror_display_id);
       if (!mirror_connector) {
         ALOGE("Could not locate connector for display %d", mirror_display_id);
-      }else{
+      } else {
         // 如果当前显示分辨率为隔行扫描，则不不建议使用 overscan 功能，建议采用图层scale实现
         if(mirror_connector->current_mode().id() > 0 &&
           mirror_connector->current_mode().interlaced() == 0){
@@ -984,7 +984,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
           if(ret < 0){
             return ret;
           }
-        }else{
+        } else {
           ret = drmModeAtomicAddProperty(pset, mirror_commit_crtc->id(), mirror_commit_crtc->left_margin_property().id(), 100) < 0  ||
                     drmModeAtomicAddProperty(pset, mirror_commit_crtc->id(), mirror_commit_crtc->right_margin_property().id(), 100) < 0 ||
                     drmModeAtomicAddProperty(pset, mirror_commit_crtc->id(), mirror_commit_crtc->top_margin_property().id(), 100) < 0   ||
@@ -1155,7 +1155,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
       dst_t = display_frame_mirror.top;
       dst_w = display_frame_mirror.right - display_frame_mirror.left;
       dst_h = display_frame_mirror.bottom - display_frame_mirror.top;
-    }else{
+    } else {
       dst_l = display_frame.left;
       dst_t = display_frame.top;
       dst_w = display_frame.right - display_frame.left;
@@ -1276,7 +1276,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
       out_log << " eotf=" << std::hex <<  eotf;
     }
 
-    if(gIsDrmVerison6_1()){
+    if(gIsDrmVersion6_1()){
       if(plane->kernel6_1_color_encoding().id()) {
         ret = drmModeAtomicAddProperty(pset, plane->id(),
                                       plane->kernel6_1_color_encoding().id(),
@@ -1300,7 +1300,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
         }
         out_log << " color_range=" << std::hex <<  colorspace.colorspace_kernel_6_1_.color_range_;
       }
-    }else{
+    } else {
       if(plane->colorspace_property().id()) {
         ret = drmModeAtomicAddProperty(pset, plane->id(),
                                       plane->colorspace_property().id(),
@@ -1414,7 +1414,7 @@ void DrmDisplayCompositor::Commit() {
     ALOGE("Failed to commit pset ret=%d\n", ret);
     drmModeAtomicFree(pset_);
     pset_=NULL;
-  }else{
+  } else {
     GetTimestamp();
     UpdateModeSetState();
     UpdateSidebandState();
@@ -1435,7 +1435,7 @@ void DrmDisplayCompositor::Commit() {
         writeback_fence_ = -1;
         resource_manager_->SwapWBBuffer(frame_no_);
       }
-    }else{
+    } else {
       close(writeback_fence_);
       writeback_fence_ = -1;
       if(bWriteBackRequestDisable_ && ret == 0){
@@ -1547,7 +1547,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
       if(ret < 0){
         return ret;
       }
-    }else{
+    } else {
       ret = drmModeAtomicAddProperty(pset, crtc->id(), crtc->left_margin_property().id(), 100) < 0  ||
                 drmModeAtomicAddProperty(pset, crtc->id(), crtc->right_margin_property().id(), 100) < 0 ||
                 drmModeAtomicAddProperty(pset, crtc->id(), crtc->top_margin_property().id(), 100) < 0   ||
@@ -1575,7 +1575,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
       DrmConnector *mirror_connector = drm->GetConnectorForDisplay(mirror_display_id);
       if (!mirror_connector) {
         ALOGE("Could not locate connector for display %d", mirror_display_id);
-      }else{
+      } else {
         // 如果当前显示分辨率为隔行扫描，则不不建议使用 overscan 功能，建议采用图层scale实现
         if (mirror_connector->current_mode().id() > 0 &&
           mirror_connector->current_mode().interlaced() == 0){
@@ -1585,7 +1585,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
           if(ret < 0){
             return ret;
           }
-        }else{
+        } else {
           ret = drmModeAtomicAddProperty(pset, mirror_commit_crtc->id(), mirror_commit_crtc->left_margin_property().id(), 100) < 0  ||
                     drmModeAtomicAddProperty(pset, mirror_commit_crtc->id(), mirror_commit_crtc->right_margin_property().id(), 100) < 0 ||
                     drmModeAtomicAddProperty(pset, mirror_commit_crtc->id(), mirror_commit_crtc->top_margin_property().id(), 100) < 0   ||
@@ -1723,7 +1723,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
       dst_t = display_frame_mirror.top;
       dst_w = display_frame_mirror.right - display_frame_mirror.left;
       dst_h = display_frame_mirror.bottom - display_frame_mirror.top;
-    }else{
+    } else {
       dst_l = display_frame.left;
       dst_t = display_frame.top;
       dst_w = display_frame.right - display_frame.left;
@@ -1840,7 +1840,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
       out_log << " eotf=" << std::hex <<  eotf;
     }
 
-    if(gIsDrmVerison6_1()){
+    if(gIsDrmVersion6_1()){
       if(plane->kernel6_1_color_encoding().id()) {
         ret = drmModeAtomicAddProperty(pset, plane->id(),
                                       plane->kernel6_1_color_encoding().id(),
@@ -1864,7 +1864,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
         }
         out_log << " color_range=" << std::hex <<  colorspace.colorspace_kernel_6_1_.color_range_;
       }
-    }else{
+    } else {
       if(plane->colorspace_property().id()) {
         ret = drmModeAtomicAddProperty(pset, plane->id(),
                                       plane->colorspace_property().id(),
@@ -2005,7 +2005,7 @@ void DrmDisplayCompositor::ClearDisplayHdrState() {
         if(ret){
           HWC2_ALOGE("display=%d Failed to DestroyPropertyBlob crtc-id=%d hdr_ext_data-prop[%d]",
                       display_, crtc->id(), hdr_blob_id_);
-        }else{
+        } else {
           hdr_blob_id_ = 0;
         }
     }
@@ -2031,7 +2031,7 @@ void DrmDisplayCompositor::ClearDisplayHdrState() {
       drmModeAtomicFree(pset);
       pset=NULL;
       return;
-    }else{
+    } else {
       drmModeAtomicFree(pset);
       pset=NULL;
       current_mode_set_.hdr_.mode_ = DRM_HWC_SDR;
@@ -2109,8 +2109,8 @@ void DrmDisplayCompositor::ClearDisplay() {
 
   DrmVideoProducer* dvp = DrmVideoProducer::getInstance();
   if(!dvp->IsValid()){
-    HWC2_ALOGD_IF_ERR("SidebandStream: DrmVideoProducer is invalidate.");
-  }else{
+    HWC2_ALOGD_IF_ERR("SidebandStream: DrmVideoProducer is invalid.");
+  } else {
     if(current_sideband2_.enable_ || drawing_sideband2_.enable_){
       if(drawing_sideband2_.buffer_ != NULL){
         // 释放上一帧 ReleaseFence
@@ -2135,29 +2135,29 @@ void DrmDisplayCompositor::ClearDisplay() {
       }
 
       if(current_sideband2_.tunnel_id_ > 0){
-        int ret = dvp->DestoryConnection(display_, current_sideband2_.tunnel_id_);
+        int ret = dvp->DestroyConnection(display_, current_sideband2_.tunnel_id_);
         if(ret){
-          HWC2_ALOGE("SidebandStream: display-id=%d DestoryConnection old tunnel-id=%" PRIu64 " fail.",
+          HWC2_ALOGE("SidebandStream: display-id=%d DestroyConnection old tunnel-id=%" PRIu64 " fail.",
                       display_, current_sideband2_.tunnel_id_);
           current_sideband2_.enable_ = false;
           current_sideband2_.buffer_ = NULL;
           current_sideband2_.tunnel_id_ = 0;
-        }else{
-          HWC2_ALOGI("SidebandStream: display-id=%d DestoryConnection old tunnel-id=%" PRIu64 " Success.",
+        } else {
+          HWC2_ALOGI("SidebandStream: display-id=%d DestroyConnection old tunnel-id=%" PRIu64 " Success.",
                       display_, current_sideband2_.tunnel_id_);
         }
       }
 
       if(drawing_sideband2_.tunnel_id_ > 0){
-        int ret = dvp->DestoryConnection(display_, drawing_sideband2_.tunnel_id_);
+        int ret = dvp->DestroyConnection(display_, drawing_sideband2_.tunnel_id_);
         if(ret){
-          HWC2_ALOGE("SidebandStream: display-id=%d DestoryConnection old tunnel-id=%" PRIu64 " fail.",
+          HWC2_ALOGE("SidebandStream: display-id=%d DestroyConnection old tunnel-id=%" PRIu64 " fail.",
                       display_, drawing_sideband2_.tunnel_id_);
           drawing_sideband2_.enable_ = false;
           drawing_sideband2_.buffer_ = NULL;
           drawing_sideband2_.tunnel_id_ = 0;
-        }else{
-          HWC2_ALOGI("SidebandStream: display-id=%d DestoryConnection old tunnel-id=%" PRIu64 " Success.",
+        } else {
+          HWC2_ALOGI("SidebandStream: display-id=%d DestroyConnection old tunnel-id=%" PRIu64 " Success.",
                       display_, drawing_sideband2_.tunnel_id_);
         }
       }
@@ -2201,7 +2201,7 @@ void DrmDisplayCompositor::ApplyFrame(
   // Enter ClearDisplay state must to SignalCompositionDone
   if(clear_){
     SingalCompsition(std::move(composition));
-  }else{
+  } else {
     active_composition_.swap(composition);
   }
 
@@ -2257,7 +2257,7 @@ int DrmDisplayCompositor::CollectSFInfoByDrop() {
       }else if(composition->frame_no() > latest_composition_map[composition_display]->frame_no()){
         composite_queue_temp_.push(std::move(latest_composition_map[composition_display]));
         latest_composition_map[composition_display] = std::move(composition);
-      }else{
+      } else {
         composite_queue_temp_.push(std::move(composition));
       }
     }
@@ -2307,11 +2307,11 @@ int DrmDisplayCompositor::CollectSFInfo() {
   if (!composite_queue_.empty()) {
     if(drop_mode_){
       CollectSFInfoByDrop();
-    }else{
+    } else {
       CollectSFInfoBySequence();
     }
-  }else{ // frame_queue_ is empty
-    ALOGW_IF(LogLevel(DBG_DEBUG),"%s,line=%d composite_queue_ is empty, skip ApplyFrame",__FUNCTION__,__LINE__);
+  } else { // frame_queue_ is empty
+    ALOGW_IF(LogLevel(DBG_DEBUG),"%s():%d composite_queue_ is empty, skip ApplyFrame",__FUNCTION__,__LINE__);
     ret = pthread_mutex_unlock(&lock_);
     if (ret) {
       ALOGE("Failed to release compositor lock %d", ret);
@@ -2451,7 +2451,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
           if(ret){
             HWC2_ALOGD_IF_WARN("SidebandStream: SwitchToPreScaleBuffer fail, iTunnelId = %d",
                         layer.iTunnelId_);
-          }else{
+          } else {
             // 更新 sideband Buffer 参数
             fb_id = buffer->GetPreScaleFbId();
             yuv = layer.bYuv_;
@@ -2492,7 +2492,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
         if(gIsRK3528()){
           if(comp_plane.get_zpos() == 0 && !CollectVPHdrInfo(layer)){
             current_composition->SetDisplayHdrMode(DRM_HWC_METADATA_HDR, layer.eDataSpace_);
-          }else{
+          } else {
             current_composition->SetDisplayHdrMode(DRM_HWC_SDR, HAL_DATASPACE_UNKNOWN);
           }
           CollectModeSetInfo(pset, current_composition, true);
@@ -2506,7 +2506,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
           HWC2_ALOGE("SidebandStream: display-id=%d ReleaseBuffer fail, buffer id=%" PRIu64 ,
                      display_, buffer->GetId());
         }
-      }else{
+      } else {
         fb_id = layer.buffer->fb_id;
         afbcd = layer.bAfbcd_;
         yuv = layer.bYuv_;
@@ -2579,7 +2579,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
       dst_t = display_frame_mirror.top;
       dst_w = display_frame_mirror.right - display_frame_mirror.left;
       dst_h = display_frame_mirror.bottom - display_frame_mirror.top;
-    }else{
+    } else {
       dst_l = display_frame.left;
       dst_t = display_frame.top;
       dst_w = display_frame.right - display_frame.left;
@@ -2698,7 +2698,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
       out_log << " eotf=" << std::hex <<  eotf;
     }
 
-    if(gIsDrmVerison6_1()){
+    if(gIsDrmVersion6_1()){
       if(plane->kernel6_1_color_encoding().id()) {
         ret = drmModeAtomicAddProperty(pset, plane->id(),
                                       plane->kernel6_1_color_encoding().id(),
@@ -2722,7 +2722,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
         }
         out_log << " color_range=" << std::hex <<  colorspace.colorspace_kernel_6_1_.color_range_;
       }
-    }else{
+    } else {
       if(plane->colorspace_property().id()) {
         ret = drmModeAtomicAddProperty(pset, plane->id(),
                                       plane->colorspace_property().id(),
@@ -2800,7 +2800,7 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
   if((user_hdr_mode == 2 && is_hdr_display && is_input_hdr) ||
      (user_hdr_mode == 1 && is_hdr_display && is_input_hdr)){
     is_output_hdr = true;
-  }else{
+  } else {
     is_output_hdr = false;
   }
 
@@ -2854,7 +2854,7 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
     }else if(hdrLayer.uEOTF == SMPTE_ST2084 && connector_->isSupportSt2084()){
       hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_ST2084;
     // 若没有匹配的 HDR 模式，则优先使用 HDR10 输出
-    }else{
+    } else {
       if(connector_->isSupportSt2084()){
         hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_ST2084;
       }else if(connector_->isSupportHLG()){
@@ -2864,7 +2864,7 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
     // hdr10 最小亮度应该是0.05,算法提供接口是要求外部数值 0.05*100=5
     hdrLayer.metadataHdrParam_.hdr_hdmi_meta.dst_min = 5;
     hdrLayer.metadataHdrParam_.hdr_hdmi_meta.dst_max = hwc_get_int_property("persist.sys.vivid.max_brightness", "1000") * 100;
-  }else{
+  } else {
     hdrLayer.metadataHdrParam_.hdr_hdmi_meta.color_prim = COLOR_PRIM_BT709;
     hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_GAMMA_SDR;
     hdrLayer.metadataHdrParam_.hdr_hdmi_meta.dst_min = 10;
@@ -2879,7 +2879,7 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
       HWC2_ALOGD_IF_ERR("Fail to lock dma buffer, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
       hdrLayer.metadataHdrParam_.codec_meta_exist = false;
       hdrLayer.metadataHdrParam_.p_hdr_codec_meta = NULL;
-    }else{
+    } else {
       uint16_t *u16_cpu_metadata = (uint16_t *)((uint8_t *)cpu_addr + offset);
       hdrLayer.metadataHdrParam_.codec_meta_exist = codec_meta_exist;
       hdrLayer.metadataHdrParam_.p_hdr_codec_meta = (RkMetaHdrHeader*)u16_cpu_metadata;
@@ -2894,12 +2894,12 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
         if(ret){
           HWC2_ALOGD_IF_ERR("MetadataHdrparserFormat, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
           hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_ST2084;
-        }else{
+        } else {
           if(hdrLayer.metadataHdrFmtInfo_.hdr_format == HDRVIVID){
             if(connector_->isSupportSt2084()){
               hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_ST2084;
               HWC2_ALOGD_IF_INFO("Id=%d Name=%s is HLG dynamic, convert to HDR10.", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
-            }else{
+            } else {
               hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_GAMMA_SDR;
               HWC2_ALOGD_IF_INFO("Id=%d Name=%s is HLG dynamic, convert to SDR.", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
             }
@@ -2907,7 +2907,7 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
         }
       }
     }
-  }else{
+  } else {
     // Metadata 不存在，则使用 Android Dataspace
     hdrLayer.metadataHdrParam_.codec_meta_exist = false;
     hdrLayer.metadataHdrParam_.p_hdr_codec_meta = NULL;
@@ -3192,7 +3192,7 @@ int DrmDisplayCompositor::WriteBackByRGA() {
                  sidbenad_pq_tmp_buffer_->GetHeight() != avtive_buffer->GetHeight()){
                   need_realloc = true;
               }
-            }else{
+            } else {
               need_realloc = true;
             }
 
@@ -3256,7 +3256,7 @@ int DrmDisplayCompositor::WriteBackByRGA() {
                 if((layer.eDataSpace_ & HAL_DATASPACE_BT709) == HAL_DATASPACE_BT709){
                   if((layer.eDataSpace_ & HAL_DATASPACE_RANGE_LIMITED) == HAL_DATASPACE_RANGE_LIMITED){
                     rkpq_intput_fmt_colorspace = RKPQ_CLR_SPC_YUV_709_LIMITED;
-                  }else{
+                  } else {
                     rkpq_intput_fmt_colorspace = RKPQ_CLR_SPC_YUV_709_FULL;
                   }
                 }
@@ -3367,7 +3367,7 @@ int DrmDisplayCompositor::WriteBackByRGA() {
               }
             }
           }
-        }else{
+        } else {
 
           // PQ 模式开启后，FbTarget 会被转换为YUV444，此时RGA无法支持输入
           // 目前做法是采用FbTarget原来的数据，即RGBA8888格式作为RGA的合成输入即可实现录屏需求
@@ -3388,7 +3388,7 @@ int DrmDisplayCompositor::WriteBackByRGA() {
 
               if(layer.storeLayerInfo_.uModifier_ > 0)
                 src.rd_mode = IM_FBC_MODE;
-          }else{
+          } else {
               // Set src buffer info
               src.fd     = layer.iFd_;
               src.width  = layer.iWidth_;
@@ -3434,7 +3434,7 @@ int DrmDisplayCompositor::WriteBackByRGA() {
         } else {
             HWC2_ALOGE("%s running failed,  zpos==0  %s\n", LOG_TAG, imStrError((IM_STATUS)ret));
         }
-      }else{
+      } else {
         rga_buffer_t src;
         rga_buffer_t dst;
         rga_buffer_t pat;

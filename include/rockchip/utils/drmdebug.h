@@ -57,28 +57,28 @@ namespace android {
 #define UN_USED(arg)     (arg=arg)
 
 #define HWC2_ALOGD_IF_VERBOSE(x, ...)  \
-    ALOGD_IF(LogLevel(DBG_VERBOSE),"%s,line=%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+    ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
 #define HWC2_ALOGD_IF_DEBUG(x, ...)  \
-    ALOGD_IF(LogLevel(DBG_DEBUG),"%s,line=%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+    ALOGD_IF(LogLevel(DBG_DEBUG),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
 #define HWC2_ALOGD_IF_INFO(x, ...)  \
-    ALOGI_IF(LogLevel(DBG_INFO),"%s,line=%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+    ALOGD_IF(LogLevel(DBG_INFO),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
 #define HWC2_ALOGD_IF_ERR(x, ...)  \
-    ALOGE_IF(LogLevel(DBG_ERROR),"%s,line=%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+    ALOGD_IF(LogLevel(DBG_ERROR),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
 #define HWC2_ALOGD_IF_WARN(x, ...)  \
-    ALOGW_IF(LogLevel(DBG_WARN),"%s,line=%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+    ALOGD_IF(LogLevel(DBG_WARN),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
 #define HWC2_ALOGE(x, ...)  \
-    ALOGE("%s,line=%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+    ALOGE("%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
 #define HWC2_ALOGI(x, ...)  \
-    ALOGI("%s,line=%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+    ALOGI("%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
 #define HWC2_ALOGW(x, ...)  \
-    ALOGW("%s,line=%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+    ALOGW("%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
 
 enum LOG_LEVEL
@@ -97,7 +97,7 @@ enum LOG_LEVEL
     /*32*/
     DBG_VERBOSE = 1 << 5,
     /*Mask*/
-    DBG_MARSK = 0xFF,
+    DBG_MASK = 0xFF,
 };
 
 /* print time macros. */
@@ -128,10 +128,10 @@ bool isRK3588(uint32_t soc_id);
 bool isRK3528(uint32_t soc_id);
 bool isRK3562(uint32_t soc_id);
 
-bool isDrmVerison44(uint32_t drm_version);
-bool isDrmVerison419(uint32_t drm_version);
-bool isDrmVerison510(uint32_t drm_version);
-bool isDrmVerison6_1(uint32_t drm_version);
+bool isDrmVersion44(uint32_t drm_version);
+bool isDrmVersion419(uint32_t drm_version);
+bool isDrmVersion510(uint32_t drm_version);
+bool isDrmVersion6_1(uint32_t drm_version);
 
 void gSetSocId(uint32_t soc_id);
 void gSetDrmVersion(uint32_t drm_version);
@@ -141,10 +141,10 @@ bool gIsRK3399();
 bool gIsRK3588();
 bool gIsRK3528();
 bool gIsRK3562();
-bool gIsDrmVerison44();
-bool gIsDrmVerison419();
-bool gIsDrmVerison510();
-bool gIsDrmVerison6_1();
+bool gIsDrmVersion44();
+bool gIsDrmVersion419();
+bool gIsDrmVersion510();
+bool gIsDrmVersion6_1();
 
 }
 #endif

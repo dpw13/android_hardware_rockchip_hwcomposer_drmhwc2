@@ -5,7 +5,7 @@ LOCAL_SRC_FILES := \
     worker.cpp
 
 # API 30 -> Android 11.0
-ifneq (1,$(strip $(shell expr $(PLATFORM_SDK_VERSION) \< 30)))
+ifeq (true,$(call math_gt_or_eq,$(PLATFORM_SDK_VERSION),30))
 
 LOCAL_C_INCLUDES += \
   hardware/rockchip/hwcomposer/drmhwc2/include
@@ -24,7 +24,7 @@ LOCAL_CPPFLAGS := \
     -Werror
 
 # API 26 -> Android 8.0
-ifeq (1,$(strip $(shell expr $(PLATFORM_SDK_VERSION) \>= 26)))
+ifeq (true,$(call math_gt_or_eq,$(PLATFORM_SDK_VERSION),26))
 LOCAL_PROPRIETARY_MODULE := true
 endif
 

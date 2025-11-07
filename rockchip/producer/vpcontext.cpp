@@ -83,7 +83,7 @@ std::shared_ptr<DrmBuffer> VpContext::GetBufferCache(vt_buffer_t* vp_buffer){
                          vp_buffer->crop.top,
                          vp_buffer->crop.right,
                          vp_buffer->crop.bottom);
-  }else{ // Cache 未命中，则说明是新Buffer,需要执行Import操作
+  } else { // Cache 未命中，则说明是新Buffer,需要执行Import操作
     std::shared_ptr<DrmBuffer> drm_buffer = std::make_shared<DrmBuffer>(handle);
     if(!drm_buffer->initCheck()){
       HWC2_ALOGI("DrmBuffer import fail, handle=%p",

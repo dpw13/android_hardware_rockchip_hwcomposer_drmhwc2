@@ -30,8 +30,8 @@
 #include <mutex>
 namespace android {
 
-#define DRM_CONNECTOR_SPILT_MODE_MASK 0xf0
-#define DRM_CONNECTOR_SPILT_RATIO 2
+#define DRM_CONNECTOR_SPLIT_MODE_MASK 0xf0
+#define DRM_CONNECTOR_SPLIT_RATIO 2
 
 
 enum HwcConnnectorStete{
@@ -140,20 +140,20 @@ class DrmConnector {
                                        hdr_output_metadata *hdr_metadata,
                                        bool is_10bit);
 
-  int GetSpiltModeId() const;
-  bool isHorizontalSpilt() const;
-  int setHorizontalSpilt();
+  int GetSplitModeId() const;
+  bool isHorizontalSplit() const;
+  int setHorizontalSplit();
 
-  int setCropSpiltPrimary();
-  bool IsSpiltPrimary();
-  bool isCropSpilt() const;
-  int setCropSpilt(int32_t fbWidth,
+  int setCropSplitPrimary();
+  bool IsSplitPrimary();
+  bool isCropSplit() const;
+  int setCropSplit(int32_t fbWidth,
                    int32_t fbHeight,
                    int32_t srcX,
                    int32_t srcY,
                    int32_t srcW,
                    int32_t srcH);
-  int getCropSpiltFb(int32_t *fbWidth, int32_t *fbHeight);
+  int getCropSplitFb(int32_t *fbWidth, int32_t *fbHeight);
   int getCropInfo(int32_t *srcX, int32_t *srcY, int32_t *srcW, int32_t *srcH);
 
 
@@ -169,7 +169,11 @@ class DrmConnector {
 
   const std::vector<DrmHdr> &get_hdr_support_list() const { return drmHdr_; }
   struct drm_hdr_static_metadata_infoframe* get_hdr_metadata_ptr(){ return &hdr_metadata_; };
+#ifdef USE_BASEPARAMETER
   const struct disp_info* baseparameter_info(){ return baseparameter_ready_ ? &baseparameter_ : NULL; }
+  #else
+  const struct disp_info* baseparameter_info(){ return NULL; }
+#endif
 
   // VRR
   const std::vector<int> &vrr_modes() const {
@@ -224,7 +228,7 @@ class DrmConnector {
   DrmProperty color_depth_caps_property_;
 
   DrmProperty connector_id_property_;
-  DrmProperty spilt_mode_property_;
+  DrmProperty split_mode_property_;
   std::vector<DrmEncoder *> possible_encoders_;
   drmModeConnectorPtr connector_;
 
@@ -252,13 +256,13 @@ class DrmConnector {
   // output format
   int uColorFormat_ = output_ycbcr_high_subsampling;;
   int uColorDepth_ = Automatic;
-  // Spilt mode
-  bool bSpiltMode_=false;
+  // Split mode
+  bool bSplitMode_=false;
   // Horizontal mode
-  bool bHorizontalSpilt_=false;
+  bool bHorizontalSplit_=false;
   // Crop mode
-  bool bSpiltPrimary_=false;
-  bool bCropSpilt_=false;
+  bool bSplitPrimary_=false;
+  bool bCropSplit_=false;
   int32_t FbWidth_=0;
   int32_t FbHeight_=0;
   int32_t SrcX_=0;

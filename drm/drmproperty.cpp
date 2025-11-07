@@ -108,7 +108,7 @@ std::tuple<int, uint64_t> DrmProperty::value() const {
                     return std::make_tuple(0, (value_ & (1LL << drm_enum.value_)));
                 }
             }
-        }else{
+        } else {
             return std::make_tuple(0, 0xff);
         }
         return std::make_tuple(-EINVAL, 0);
@@ -133,7 +133,7 @@ std::tuple<int, bool> DrmProperty::bitmask(const char* name) const {
               return std::make_tuple(1LL << drm_enum.value_, true);
           }
       }
-  }else{
+  } else {
       return std::make_tuple(0, false);
   }
   return std::make_tuple(0, false);
@@ -156,7 +156,7 @@ std::tuple<int, bool> DrmProperty::value_bitmask(const char* name) const {
               return std::make_tuple(1LL << drm_enum.value_, (value_ & (1LL << drm_enum.value_)) > 0);
           }
       }
-  }else{
+  } else {
       return std::make_tuple(0, false);
   }
   return std::make_tuple(0, false);

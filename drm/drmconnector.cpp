@@ -34,7 +34,7 @@ namespace android {
   if(!ret){ \
     if(display_id == HWC_DISPLAY_PRIMARY){ \
       snprintf(bcsh_property,PROPERTY_VALUE_MAX,func_str,"main"); \
-    }else{ \
+    } else { \
       snprintf(bcsh_property,PROPERTY_VALUE_MAX,func_str,"aux"); \
     } \
     ret = property_get(bcsh_property,bcsh_value,""); \
@@ -42,13 +42,13 @@ namespace android {
       output_value = atoi(bcsh_value); \
       exist_suitable_property = true;  \
     } \
-  }else{ \
+  } else { \
     output_value = atoi(bcsh_value); \
     exist_suitable_property = true;  \
   }
 
 #define ALOGI_BEST_MODE_INFO(mode)  \
-        ALOGI("%s,line=%d, Find best mode-id=%d : %dx%d%c%f",\
+        ALOGI("%s():%d, Find best mode-id=%d : %dx%d%c%f",\
                 __FUNCTION__,__LINE__,mode.id(),        \
                 mode.h_display(),mode.v_display(), \
                 (flags & DRM_MODE_FLAG_INTERLACE) > 0 ? 'c' : 'p', mode.v_refresh())
@@ -91,19 +91,19 @@ int DrmConnector::Init() {
     ret = drm_->GetConnectorProperty(*this, "WRITEBACK_PIXEL_FORMATS",
                                      &writeback_pixel_formats_);
     if (ret) {
-      ALOGE("Could not get WRITEBACK_PIXEL_FORMATS connector_id = %d\n", id_);
+      ALOGE("Could not get WRITEBACK_PIXEL_FORMATS for %s", cUniqueName_);
       return ret;
     }
     ret = drm_->GetConnectorProperty(*this, "WRITEBACK_FB_ID",
                                      &writeback_fb_id_);
     if (ret) {
-      ALOGE("Could not get WRITEBACK_FB_ID connector_id = %d\n", id_);
+      ALOGE("Could not get WRITEBACK_FB_ID for %s", cUniqueName_);
       return ret;
     }
     ret = drm_->GetConnectorProperty(*this, "WRITEBACK_OUT_FENCE_PTR",
                                      &writeback_out_fence_);
     if (ret) {
-      ALOGE("Could not get WRITEBACK_OUT_FENCE_PTR connector_id = %d\n", id_);
+      ALOGE("Could not get WRITEBACK_OUT_FENCE_PTR for %s", cUniqueName_);
       return ret;
     }
   }
@@ -181,7 +181,7 @@ int DrmConnector::Init() {
   ret = drm_->GetConnectorProperty(*this, "CONNECTOR_ID", &connector_id_property_);
   if (ret) {
     ALOGW("Could not get CONNECTOR_ID property\n");
-  }else{
+  } else {
     std::tie(ret,unique_id_) = connector_id_property_.value();
   }
 
@@ -203,25 +203,28 @@ int DrmConnector::Init() {
                         hdr_metadata_.min_display_mastering_luminance));
   }
 
+#ifdef USE_BASEPARAMETER
   // Update Baseparameter Info
   ret = drm_->UpdateConnectorBaseInfo(type_,unique_id_,&baseparameter_);
   if(ret){
     ALOGI("UpdateConnectorBaseInfo fail, the device may not have a baseparameter.");
     baseparameter_ready_=false;
-  }else{
+  } else {
     baseparameter_ready_=true;
   }
+#endif
 
   snprintf(cUniqueName_,30,"%s-%d",drm_->connector_type_str(type_),unique_id_);
 
-  bSpiltMode_=false;
-  ret = drm_->GetConnectorProperty(*this, "USER_SPLIT_MODE", &spilt_mode_property_);
+  bSplitMode_=false;
+  ret = drm_->GetConnectorProperty(*this, "USER_SPLIT_MODE", &split_mode_property_);
   if (ret) {
     ALOGW("Could not get USER_SPLIT_MODE property\n");
-  }else{
-    std::tie(ret,bSpiltMode_) = spilt_mode_property_.value();
+  } else {
+    std::tie(ret,bSplitMode_) = split_mode_property_.value();
   }
 
+  ALOGI("Init for %s complete", cUniqueName_);
   return 0;
 }
 
@@ -252,25 +255,16 @@ void DrmConnector::set_possible_displays(uint32_t possible_displays) {
 }
 
 bool DrmConnector::internal() const {
-
-  if(!possible_displays_){
-    return type_ == DRM_MODE_CONNECTOR_LVDS || type_ == DRM_MODE_CONNECTOR_eDP ||
-           type_ == DRM_MODE_CONNECTOR_DSI ||
-           type_ == DRM_MODE_CONNECTOR_VIRTUAL || type_ == DRM_MODE_CONNECTOR_DPI;
-  }else{
-    return (possible_displays_ & HWC_DISPLAY_PRIMARY_BIT) > 0;
-  }
+  return type_ == DRM_MODE_CONNECTOR_LVDS || type_ == DRM_MODE_CONNECTOR_eDP ||
+          type_ == DRM_MODE_CONNECTOR_DSI ||
+          type_ == DRM_MODE_CONNECTOR_VIRTUAL || type_ == DRM_MODE_CONNECTOR_DPI;
 }
 
 bool DrmConnector::external() const {
-  if(!possible_displays_){
-    return type_ == DRM_MODE_CONNECTOR_HDMIA ||
-           type_ == DRM_MODE_CONNECTOR_DisplayPort ||
-           type_ == DRM_MODE_CONNECTOR_DVID || type_ == DRM_MODE_CONNECTOR_DVII ||
-           type_ == DRM_MODE_CONNECTOR_VGA;
-  }else{
-    return (possible_displays_ & HWC_DISPLAY_EXTERNAL_BIT) > 0;
-  }
+  return type_ == DRM_MODE_CONNECTOR_HDMIA ||
+          type_ == DRM_MODE_CONNECTOR_DisplayPort ||
+          type_ == DRM_MODE_CONNECTOR_DVID || type_ == DRM_MODE_CONNECTOR_DVII ||
+          type_ == DRM_MODE_CONNECTOR_VGA;
 }
 
 bool DrmConnector::hotplug() const{
@@ -299,7 +293,7 @@ int DrmConnector::UpdateModes() {
 
   drmModeConnectorPtr c = drmModeGetConnector(fd, id_);
   if (!c) {
-    ALOGE("Failed to get connector %d", id_);
+    ALOGE("Failed to get connector for %s", cUniqueName_);
     return -ENODEV;
   }
 
@@ -326,7 +320,7 @@ int DrmConnector::UpdateModes() {
                 exists = true;
                 break;
             }
-        }else{
+        } else {
             new_modes.push_back(mode);
             exists = true;
             break;
@@ -378,8 +372,8 @@ int DrmConnector::UpdateModes() {
 
   bModeReady_ = true;
 
-  HWC2_ALOGD_IF_DEBUG("conn=%d state=%d count_modes.size=%d modes_.size=%zu new_raw_modes.size=%zu",
-        id_, state_,c->count_modes, modes_.size(),raw_modes_.size());
+  HWC2_ALOGD_IF_DEBUG("%s state=%d count_modes.size=%d modes_.size=%zu new_raw_modes.size=%zu",
+        cUniqueName_, type_id_, state_,c->count_modes, modes_.size(),raw_modes_.size());
 
 
   drmModeFreeConnector(c);
@@ -436,22 +430,22 @@ int DrmConnector::UpdateDisplayMode(int display_id, int update_base_timeline){
   uint32_t MaxResolution = 0,temp;
 
   snprintf(resolution_property,PROPERTY_VALUE_MAX,"persist.vendor.resolution.%s",cUniqueName_);
-  property_get(resolution_property, resolution_value, "Unkonw");
+  property_get(resolution_property, resolution_value, "Unknown");
 
-  ALOGI("%s,line=%d, display=%d %s=%s",__FUNCTION__,__LINE__,display_id,resolution_property,resolution_value);
+  ALOGD("%s():%d, display=%d %s=%s",__FUNCTION__,__LINE__,display_id,resolution_property,resolution_value);
 
-  if(!strcmp(resolution_value,"Unkonw")){
+  if(!strcmp(resolution_value,"Unknown")){
     if(display_id == HWC_DISPLAY_PRIMARY){
-      property_get("persist.vendor.resolution.main", resolution_value, "Unkonw");
-    }else{
-      property_get("persist.vendor.resolution.aux", resolution_value, "Unkonw");
+      property_get("persist.vendor.resolution.main", resolution_value, "Unknown");
+    } else {
+      property_get("persist.vendor.resolution.aux", resolution_value, "Unknown");
     }
-    ALOGI("%s,line=%d, display=%d persist.vendor.resolution.%s=%s",__FUNCTION__,__LINE__,display_id,
+    ALOGD("%s():%d, display=%d persist.vendor.resolution.%s=%s",__FUNCTION__,__LINE__,display_id,
           display_id == HWC_DISPLAY_PRIMARY ? "main" : "aux",resolution_value);
   }
 
-  if(strcmp(resolution_value,"Unkonw") != 0){
-    ALOGI("%s,line=%d, resolution_value=%s",__FUNCTION__,__LINE__,resolution_value);
+  if(strcmp(resolution_value,"Unknown") != 0){
+    ALOGI("%s():%d, resolution_value=%s",__FUNCTION__,__LINE__,resolution_value);
     int len = sscanf(resolution_value, "%dx%d@%f-%d-%d-%d-%d-%d-%d-%x-%d",
                      &width, &height, &vrefresh, &hsync_start,
                      &hsync_end, &htotal, &vsync_start,&vsync_end,
@@ -496,14 +490,15 @@ int DrmConnector::UpdateDisplayMode(int display_id, int update_base_timeline){
         }
       }
     }
-  }else{ // resolution_value is Unkonw
-    if(baseparameter_ready_ && !strcmp(resolution_value,"Unkonw")){
-      ALOGI("%s,line=%d, can't find suitable Resolution Property, try to use Baseparameter.",__FUNCTION__,__LINE__);
+  } else { // resolution_value is Unknown
+#if USE_BASEPARAMETER
+    if(baseparameter_ready_ && !strcmp(resolution_value,"Unknown")){
+      ALOGI("%s():%d, can't find suitable Resolution Property, try to use Baseparameter.",__FUNCTION__,__LINE__);
       if(update_base_timeline != iTimeline_){
         iTimeline_ = update_base_timeline;
         int ret = drm_->UpdateConnectorBaseInfo(type_,unique_id_,&baseparameter_);
         if(ret){
-          ALOGW("%s,line=%d,UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",__FUNCTION__,__LINE__);
+          ALOGW("%s():%d,UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",__FUNCTION__,__LINE__);
         }
       }
       width       = baseparameter_.screen_info[0].resolution.hdisplay;
@@ -528,6 +523,7 @@ int DrmConnector::UpdateDisplayMode(int display_id, int update_base_timeline){
         }
       }
     }
+#endif
   }
 
   for (const DrmMode &conn_mode : modes()) {
@@ -666,7 +662,7 @@ int DrmConnector::SetDisplayModeInfo(int display_id) {
     baseparameter_.screen_info[0].resolution.clock = mode.clock();
     ret = drm_->SetScreenInfo(type_,unique_id_,0,baseparameter_.screen_info);
     if(ret){
-      ALOGW("%s,line=%d,display-id=%d %s SetScreenInfo fail!",__FUNCTION__,__LINE__,display_id,cUniqueName_);
+      ALOGW("%s():%d,display-id=%d %s SetScreenInfo fail!",__FUNCTION__,__LINE__,display_id,cUniqueName_);
       return ret;
     }
   }
@@ -678,17 +674,17 @@ int DrmConnector::UpdateOverscan(int display_id, char *overscan_value){
   char overscan_property[PROPERTY_VALUE_MAX]={0};
 
   snprintf(overscan_property,PROPERTY_VALUE_MAX,"persist.vendor.overscan.%s",cUniqueName_);
-  property_get(overscan_property, overscan_value, "Unkonw");
+  property_get(overscan_property, overscan_value, "Unknown");
 
-  // ALOGI("%s,line=%d, display=%d %s=%s",__FUNCTION__,__LINE__,display_id,overscan_property,overscan_value);
+  // ALOGI("%s():%d, display=%d %s=%s",__FUNCTION__,__LINE__,display_id,overscan_property,overscan_value);
 
-  if(!strcmp(overscan_value,"Unkonw")){
+  if(!strcmp(overscan_value,"Unknown")){
     if(display_id == HWC_DISPLAY_PRIMARY){
-      property_get("persist.vendor.overscan.main", overscan_value, "Unkonw");
-    }else{
-      property_get("persist.vendor.overscan.aux", overscan_value, "Unkonw");
+      property_get("persist.vendor.overscan.main", overscan_value, "Unknown");
+    } else {
+      property_get("persist.vendor.overscan.aux", overscan_value, "Unknown");
     }
-    // ALOGI("%s,line=%d, display=%d persist.vendor.overscan.%s=%s",__FUNCTION__,__LINE__,display_id,
+    // ALOGI("%s():%d, display=%d persist.vendor.overscan.%s=%s",__FUNCTION__,__LINE__,display_id,
     //       display_id == HWC_DISPLAY_PRIMARY ? "main" : "aux", overscan_value);
   }
   return 0;
@@ -708,13 +704,13 @@ int DrmConnector::UpdateBCSH(int display_id, int update_base_timeline){
   GET_BCSH_PROPERTY_VALUE(display_id, "persist.vendor.hue.%s",        cUniqueName_, hue);
 
   if(!exist_suitable_property && baseparameter_ready_){
-    ALOGI("%s,line=%d, %s can't find suitable BCSH Property, try to use Baseparameter.",
+    ALOGI("%s():%d, %s can't find suitable BCSH Property, try to use Baseparameter.",
           __FUNCTION__,__LINE__,cUniqueName_);
     if(update_base_timeline != iTimeline_){
       iTimeline_ = update_base_timeline;
       int ret = drm_->UpdateConnectorBaseInfo(type_,unique_id_,&baseparameter_);
       if(ret){
-        ALOGW("%s,line=%d,%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
+        ALOGW("%s():%d,%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
         __FUNCTION__,__LINE__,cUniqueName_);
       }
     }
@@ -724,7 +720,7 @@ int DrmConnector::UpdateBCSH(int display_id, int update_base_timeline){
     hue        = baseparameter_.bcsh_info.hue;
   }
 
-  ALOGI("%s,line=%d, %s BCSH=[%d,%d,%d,%d]",__FUNCTION__,__LINE__,cUniqueName_,brightness, contrast, saturation, hue);
+  ALOGI("%s():%d, %s BCSH=[%d,%d,%d,%d]",__FUNCTION__,__LINE__,cUniqueName_,brightness, contrast, saturation, hue);
 
   if(uBrightness_ != brightness || uContrast_ != contrast ||
      uSaturation_ != saturation || uHue_ != hue){
@@ -834,14 +830,14 @@ int DrmConnector::UpdateOutputFormat(int display_id, int update_base_timeline){
   if(!ret){
     if(display_id == HWC_DISPLAY_PRIMARY){
       snprintf(output_format_pro,PROPERTY_VALUE_MAX,"persist.vendor.color.%s","main");
-    }else{
+    } else {
       snprintf(output_format_pro,PROPERTY_VALUE_MAX,"persist.vendor.color.%s","aux");
     }
     ret = property_get(output_format_pro,output_format_value,"");
     if(ret){
       exist_suitable_property = true;
     }
-  }else{
+  } else {
     exist_suitable_property = true;
   }
 
@@ -853,19 +849,19 @@ int DrmConnector::UpdateOutputFormat(int display_id, int update_base_timeline){
       color_depth = depth_24bit;
     }
   }else if(baseparameter_ready_){
-    ALOGI("%s,line=%d, %s can't find suitable output format Property, try to use Baseparameter.",
+    ALOGI("%s():%d, %s can't find suitable output format Property, try to use Baseparameter.",
           __FUNCTION__,__LINE__,cUniqueName_);
     if(update_base_timeline != iTimeline_){
       iTimeline_ = update_base_timeline;
       int ret = drm_->UpdateConnectorBaseInfo(type_,unique_id_,&baseparameter_);
       if(ret){
-        ALOGW("%s,line=%d,%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
+        ALOGW("%s():%d,%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
         __FUNCTION__,__LINE__,cUniqueName_);
       }
     }
     color_format = baseparameter_.screen_info[0].format;
     color_depth   = baseparameter_.screen_info[0].depthc;
-  }else{
+  } else {
     color_format = output_ycbcr_high_subsampling;
     color_depth = depth_24bit;
   }
@@ -886,30 +882,30 @@ int DrmConnector::UpdateOutputFormat(int display_id, int update_base_timeline){
 
   drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
   if (!pset) {
-      ALOGE("%s:line=%d Failed to allocate property set", __FUNCTION__, __LINE__);
+      ALOGE("%s():%d Failed to allocate property set", __FUNCTION__, __LINE__);
       return false;
   }
 
   if(need_change_format > 0) {
-    ALOGI("%s,line=%d %s change hdmi output format: %d", __FUNCTION__,__LINE__, cUniqueName_, color_format);
+    ALOGI("%s():%d %s change hdmi output format: %d", __FUNCTION__,__LINE__, cUniqueName_, color_format);
     ret = drmModeAtomicAddProperty(pset, id(), color_format_property().id(), color_format);
     if (ret < 0) {
-      ALOGE("%s:line=%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_format_property().id(), id());
+      ALOGE("%s():%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_format_property().id(), id());
     }
   }
 
   if(need_change_depth > 0) {
-    ALOGI("%s,line=%d %s change hdmi output depth: %d", __FUNCTION__,__LINE__, cUniqueName_, color_depth);
+    ALOGI("%s():%d %s change hdmi output depth: %d", __FUNCTION__,__LINE__, cUniqueName_, color_depth);
     ret = drmModeAtomicAddProperty(pset, id(), color_depth_property().id(), color_depth);
     if (ret < 0) {
-      ALOGE("%s:line=%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_depth_property().id(), id());
+      ALOGE("%s():%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_depth_property().id(), id());
     }
   }
 
   ret = drmModeAtomicCommit(drm_->fd(), pset, DRM_MODE_ATOMIC_ALLOW_MODESET, drm_);
   if (ret < 0) {
-    ALOGE("%s:line=%d %s Failed to commit! ret=%d", __FUNCTION__, __LINE__, cUniqueName_, ret);
-  }else{
+    ALOGE("%s():%d %s Failed to commit! ret=%d", __FUNCTION__, __LINE__, cUniqueName_, ret);
+  } else {
     uColorFormat_ = color_format;
     uColorDepth_ = color_depth;
   }
@@ -940,14 +936,14 @@ int DrmConnector::UpdateOutputFormat(drmModeAtomicReqPtr pset){
   if(!ret){
     if(display_ == HWC_DISPLAY_PRIMARY){
       snprintf(output_format_pro,PROPERTY_VALUE_MAX,"persist.vendor.color.%s","main");
-    }else{
+    } else {
       snprintf(output_format_pro,PROPERTY_VALUE_MAX,"persist.vendor.color.%s","aux");
     }
     ret = property_get(output_format_pro,output_format_value,"");
     if(ret){
       exist_suitable_property = true;
     }
-  }else{
+  } else {
     exist_suitable_property = true;
   }
 
@@ -959,30 +955,30 @@ int DrmConnector::UpdateOutputFormat(drmModeAtomicReqPtr pset){
       color_depth = depth_24bit;
     }
   }else if(baseparameter_ready_){
-    ALOGI("%s,line=%d, %s can't find suitable output format Property, try to use Baseparameter.",
+    ALOGI("%s():%d, %s can't find suitable output format Property, try to use Baseparameter.",
           __FUNCTION__,__LINE__,cUniqueName_);
     int ret = drm_->UpdateConnectorBaseInfo(type_,unique_id_,&baseparameter_);
     if(ret){
-      ALOGW("%s,line=%d,%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
+      ALOGW("%s():%d,%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
       __FUNCTION__,__LINE__,cUniqueName_);
     }
     color_format = baseparameter_.screen_info[0].format;
     color_depth   = baseparameter_.screen_info[0].depthc;
-  }else{
+  } else {
     color_format = output_ycbcr_high_subsampling;
     color_depth = depth_24bit;
   }
 
-  ALOGI("%s,line=%d %s change hdmi output format: %d", __FUNCTION__,__LINE__, cUniqueName_, color_format);
+  ALOGI("%s():%d %s change hdmi output format: %d", __FUNCTION__,__LINE__, cUniqueName_, color_format);
   ret = drmModeAtomicAddProperty(pset, id(), color_format_property().id(), color_format);
   if (ret < 0) {
-    ALOGE("%s:line=%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_format_property().id(), id());
+    ALOGE("%s():%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_format_property().id(), id());
   }
 
-  ALOGI("%s,line=%d %s change hdmi output depth: %d", __FUNCTION__,__LINE__, cUniqueName_, color_depth);
+  ALOGI("%s():%d %s change hdmi output depth: %d", __FUNCTION__,__LINE__, cUniqueName_, color_depth);
   ret = drmModeAtomicAddProperty(pset, id(), color_depth_property().id(), color_depth);
   if (ret < 0) {
-    ALOGE("%s:line=%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_depth_property().id(), id());
+    ALOGE("%s():%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_depth_property().id(), id());
   }
 
   uColorFormat_ = color_format;
@@ -997,31 +993,31 @@ int DrmConnector::GetFramebufferInfo(int display_id, uint32_t *w, uint32_t *h, u
   uint32_t width=0, height=0, vrefresh=0;
 
   snprintf(framebuffer_property,PROPERTY_VALUE_MAX,"persist.vendor.framebuffer.%s",cUniqueName_);
-  property_get(framebuffer_property, framebuffer_value, "Unkonw");
+  property_get(framebuffer_property, framebuffer_value, "Unknown");
 
-  ALOGI("%s,line=%d, display=%d %s=%s",__FUNCTION__,__LINE__,display_id,framebuffer_property,framebuffer_value);
+  ALOGI("%s():%d, display=%d %s=%s",__FUNCTION__,__LINE__,display_id,framebuffer_property,framebuffer_value);
 
-  if(!strcmp(framebuffer_value,"Unkonw")){
+  if(!strcmp(framebuffer_value,"Unknown")){
     if(display_id == HWC_DISPLAY_PRIMARY){
-      property_get("persist.vendor.framebuffer.main", framebuffer_value, "Unkonw");
-    }else{
-      property_get("persist.vendor.framebuffer.aux", framebuffer_value, "Unkonw");
+      property_get("persist.vendor.framebuffer.main", framebuffer_value, "Unknown");
+    } else {
+      property_get("persist.vendor.framebuffer.aux", framebuffer_value, "Unknown");
     }
-    ALOGI("%s,line=%d, display=%d persist.vendor.framebuffer.%s=%s",__FUNCTION__,__LINE__,display_id,
+    ALOGI("%s():%d, display=%d persist.vendor.framebuffer.%s=%s",__FUNCTION__,__LINE__,display_id,
           display_id == HWC_DISPLAY_PRIMARY ? "main" : "aux",framebuffer_value);
   }
 
-  if(!strcmp(framebuffer_value,"Unkonw")){
+  if(!strcmp(framebuffer_value,"Unknown")){
     if(baseparameter_ready_){
       *w = baseparameter_.framebuffer_info.framebuffer_width;
       *h   = baseparameter_.framebuffer_info.framebuffer_height;
       *fps = baseparameter_.framebuffer_info.fps;
-    }else{
+    } else {
       *w = 0;
       *h = 0;
       *fps = 0;
     }
-  }else{
+  } else {
     sscanf(framebuffer_value, "%dx%d@%d", &width, &height, &vrefresh);
     *w = width;
     *h   = height;
@@ -1158,7 +1154,7 @@ int DrmConnector::switch_hdmi_hdr_mode(drmModeAtomicReqPtr pset,
                       id(),isSupportSt2084(),isSupportHLG(),input_colorspace);
 
   if (!pset) {
-      ALOGE("%s:line=%d Failed to allocate property set", __FUNCTION__, __LINE__);
+      ALOGE("%s():%d Failed to allocate property set", __FUNCTION__, __LINE__);
       return -1;
   }
 
@@ -1187,7 +1183,7 @@ int DrmConnector::switch_hdmi_hdr_mode(drmModeAtomicReqPtr pset,
             && isSupportHLG()){
       HWC2_ALOGD_IF_DEBUG("has HLG");
       hdmi_metadata_type.eotf = HLG;
-  }else{
+  } else {
       hdmi_metadata_type.eotf = TRADITIONAL_GAMMA_SDR;
   }
 
@@ -1212,7 +1208,7 @@ int DrmConnector::switch_hdmi_hdr_mode(drmModeAtomicReqPtr pset,
             } else {
               colorspace = DrmColorspaceType::BT2020_YCC;
             }
-          }else{ // Kernel 4.19 only support BT2020_RGB
+          } else { // Kernel 4.19 only support BT2020_RGB
               colorspace = DrmColorspaceType::BT2020_RGB;
           }
       }
@@ -1227,7 +1223,7 @@ int DrmConnector::switch_hdmi_hdr_mode(drmModeAtomicReqPtr pset,
   int color_depth = depth_24bit;
   if(hdmi_metadata_type.eotf == TRADITIONAL_GAMMA_SDR){
     UpdateOutputFormat(pset);
-  }else{
+  } else {
     color_depth = is_10bit ? depth_30bit : depth_24bit;
     HWC2_ALOGD_IF_DEBUG("change hdmi output format: %d", uColorFormat_);
     ret = drmModeAtomicAddProperty(pset, id(), color_format_property().id(), uColorFormat_);
@@ -1258,7 +1254,7 @@ int DrmConnector::switch_hdmi_hdr_mode_by_medadata(drmModeAtomicReqPtr pset,
                       id(), is_10bit, isSupportSt2084(), isSupportHLG());
 
   if (!pset) {
-      ALOGE("%s:line=%d Failed to allocate property set", __FUNCTION__, __LINE__);
+      ALOGE("%s():%d Failed to allocate property set", __FUNCTION__, __LINE__);
       return -1;
   }
 
@@ -1311,10 +1307,10 @@ int DrmConnector::switch_hdmi_hdr_mode_by_medadata(drmModeAtomicReqPtr pset,
       } else {
         colorspace = DrmColorspaceType::BT2020_YCC;
       }
-    }else{ // Kernel 4.19 only support BT2020_RGB
+    } else { // Kernel 4.19 only support BT2020_RGB
         colorspace = DrmColorspaceType::BT2020_RGB;
     }
-  }else{
+  } else {
     colorspace = DrmColorspaceType::DEFAULT;
   }
 
@@ -1359,7 +1355,7 @@ int DrmConnector::switch_hdmi_hdr_mode_by_medadata(drmModeAtomicReqPtr pset,
   // 0:SDR模式: 电视强制使用SDR模式，HDR片源也采用SDR显示
   if(hwc_get_int_property("persist.sys.vivid.hdr_mode", "2") == 0 || hdmi_metadata_type.eotf == TRADITIONAL_GAMMA_SDR){
     UpdateOutputFormat(pset);
-  }else{
+  } else {
     HWC2_ALOGD_IF_DEBUG("change hdmi output format: %d", uColorFormat_);
     ret = drmModeAtomicAddProperty(pset, id(), color_format_property().id(), uColorFormat_);
     if (ret < 0) {
@@ -1413,39 +1409,39 @@ const DrmProperty &DrmConnector::color_depth_property() const {
   return color_depth_property_;
 }
 
-int DrmConnector::GetSpiltModeId() const {
-  return (display_ + DRM_CONNECTOR_SPILT_MODE_MASK);
+int DrmConnector::GetSplitModeId() const {
+  return (display_ + DRM_CONNECTOR_SPLIT_MODE_MASK);
 }
 
-bool DrmConnector::isHorizontalSpilt() const {
-  return bHorizontalSpilt_;
+bool DrmConnector::isHorizontalSplit() const {
+  return bHorizontalSplit_;
 }
 
-int DrmConnector::setHorizontalSpilt(){
-  bHorizontalSpilt_ = true;
+int DrmConnector::setHorizontalSplit(){
+  bHorizontalSplit_ = true;
   return 0;
 }
 
-bool DrmConnector::isCropSpilt() const {
-  return bCropSpilt_;
+bool DrmConnector::isCropSplit() const {
+  return bCropSplit_;
 }
 
-int DrmConnector::setCropSpiltPrimary(){
-  bSpiltPrimary_ = true;
+int DrmConnector::setCropSplitPrimary(){
+  bSplitPrimary_ = true;
   return 0;
 }
 
-bool DrmConnector::IsSpiltPrimary(){
-  return bSpiltPrimary_;
+bool DrmConnector::IsSplitPrimary(){
+  return bSplitPrimary_;
 }
 
-int DrmConnector::setCropSpilt(int32_t fbWidth,
+int DrmConnector::setCropSplit(int32_t fbWidth,
                                int32_t fbHeight,
                                int32_t srcX,
                                int32_t srcY,
                                int32_t srcW,
                                int32_t srcH){
-  bCropSpilt_ = true;
+  bCropSplit_ = true;
   FbWidth_ = fbWidth;
   FbHeight_ = fbHeight;
   SrcX_ = srcX;
@@ -1455,7 +1451,7 @@ int DrmConnector::setCropSpilt(int32_t fbWidth,
   return 0;
 }
 
-int DrmConnector::getCropSpiltFb(int32_t *fbWidth, int32_t *fbHeight){
+int DrmConnector::getCropSplitFb(int32_t *fbWidth, int32_t *fbHeight){
   *fbWidth = FbWidth_;
   *fbHeight = FbHeight_;
   return 0;

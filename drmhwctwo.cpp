@@ -67,7 +67,7 @@ static inline long __currentTime(){
       String8 output; \
       for(auto &drmHwcLayer : drmHwcLayers) {\
         drmHwcLayer.DumpInfo(output); \
-        ALOGD_IF(LogLevel(log_level),"%s",output.string()); \
+        ALOGD_IF(LogLevel(log_level),"%s",output.c_str()); \
         output.clear(); \
       }\
     }
@@ -233,22 +233,21 @@ HWC2::Error DrmHwcTwo::DestroyVirtualDisplay(hwc2_display_t display) {
 
 void DrmHwcTwo::Dump(uint32_t *size, char *buffer) {
   if (buffer != nullptr) {
-      auto copiedBytes = mDumpString.copy(buffer, *size);
-      *size = static_cast<uint32_t>(copiedBytes);
-      return;
+    size_t actual = std::min(static_cast<size_t>(*size), mDumpString.size());
+    memcpy(buffer, mDumpString.c_str(), actual);
+    *size = actual;
+    return;
   }
-  String8 output;
 
   char acVersion[50] = {0};
   strcpy(acVersion,GHWC_VERSION);
 
-  output.appendFormat("-- HWC2 Version %s by bin.li@rock-chips.com --\n",acVersion);
+  mDumpString.appendFormat("-- HWC2 Version %s by bin.li@rock-chips.com --\n",acVersion);
   for(auto &map_disp: displays_){
-    output.append("\n");
-    if((map_disp.second.DumpDisplayInfo(output)) < 0)
+    mDumpString.append("\n");
+    if((map_disp.second.DumpDisplayInfo(mDumpString)) < 0)
       continue;
   }
-  mDumpString = output.string();
   *size = static_cast<uint32_t>(mDumpString.size());
   return;
 }
@@ -477,8 +476,8 @@ HWC2::Error DrmHwcTwo::HwcDisplay::Init() {
     return HWC2::Error::NoResources;
   }
 
-  // CropSpilt must to
-  if(connector_->isCropSpilt()){
+  // CropSplit must to
+  if(connector_->isCropSplit()){
     std::unique_ptr<DrmDisplayComposition> composition = compositor_->CreateComposition();
     composition->Init(drm_, crtc_, importer_.get(), planner_.get(), frame_no_, handle_);
     composition->SetDpmsMode(DRM_MODE_DPMS_ON);
@@ -637,20 +636,20 @@ HWC2::Error DrmHwcTwo::HwcDisplay::CheckDisplayState(){
   int display = static_cast<int>(handle_);
 
   if(!init_success_){
-    ALOGE_IF(LogLevel(DBG_ERROR),"Display %d not init success! %s,line=%d", display,
+    ALOGE_IF(LogLevel(DBG_ERROR),"Display %d not init success! %s():%d", display,
           __FUNCTION__, __LINE__);
     return HWC2::Error::BadDisplay;
   }
 
   connector_ = drm_->GetConnectorForDisplay(display);
   if (!connector_) {
-    ALOGE_IF(LogLevel(DBG_ERROR),"Failed to get connector for display %d, %s,line=%d",
+    ALOGE_IF(LogLevel(DBG_ERROR),"Failed to get connector for display %d, %s():%d",
           display, __FUNCTION__, __LINE__);
     return HWC2::Error::BadDisplay;
   }
 
   if(connector_->state() != DRM_MODE_CONNECTED){
-    ALOGE_IF(LogLevel(DBG_ERROR),"Connector %u type=%s, type_id=%d, state is DRM_MODE_DISCONNECTED, skip init, %s,line=%d\n",
+    ALOGE_IF(LogLevel(DBG_ERROR),"Connector %u type=%s, type_id=%d, state is DRM_MODE_DISCONNECTED, skip init, %s():%d\n",
           connector_->id(),drm_->connector_type_str(connector_->type()),connector_->type_id(),
           __FUNCTION__, __LINE__);
     return HWC2::Error::NoResources;
@@ -658,13 +657,13 @@ HWC2::Error DrmHwcTwo::HwcDisplay::CheckDisplayState(){
 
   crtc_ = drm_->GetCrtcForDisplay(display);
   if (!crtc_) {
-    ALOGE_IF(LogLevel(DBG_ERROR),"Failed to get crtc for display %d, %s,line=%d", display,
+    ALOGE_IF(LogLevel(DBG_ERROR),"Failed to get crtc for display %d, %s():%d", display,
           __FUNCTION__, __LINE__);
     return HWC2::Error::BadDisplay;
   }
 
   if(!layers_.size()){
-    ALOGE_IF(LogLevel(DBG_ERROR),"display %d layer size is %zu, %s,line=%d", display, layers_.size(),
+    ALOGE_IF(LogLevel(DBG_ERROR),"display %d layer size is %zu, %s():%d", display, layers_.size(),
           __FUNCTION__, __LINE__);
     return HWC2::Error::BadLayer;
   }
@@ -736,14 +735,12 @@ HWC2::Error DrmHwcTwo::HwcDisplay::DestroyLayer(hwc2_layer_t layer) {
     map_layer->second.clear();
     layers_.erase(layer);
     return HWC2::Error::None;
-  }else{
+  } else {
     return HWC2::Error::BadLayer;
   }
 }
 
 HWC2::Error DrmHwcTwo::HwcDisplay::GetActiveConfig(hwc2_config_t *config) {
-  HWC2_ALOGD_IF_VERBOSE("display-id=%" PRIu64 ,handle_);
-
   if(ctx_.bStandardSwitchResolution){
     DrmMode const &mode = connector_->active_mode();
     if (mode.id() == 0)
@@ -752,16 +749,16 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetActiveConfig(hwc2_config_t *config) {
     DrmMode const &best_mode = connector_->best_mode();
 
 
-    if(connector_->isHorizontalSpilt()){
+    if(connector_->isHorizontalSplit()){
       ctx_.framebuffer_width = best_mode.h_display() / 2;
       ctx_.framebuffer_height = best_mode.v_display();
-    }else{
+    } else {
       ctx_.framebuffer_width = best_mode.h_display();
       ctx_.framebuffer_height = best_mode.v_display();
     }
 
     *config = mode.id();
-  }else{
+  } else {
     *config = 0;
   }
   HWC2_ALOGD_IF_VERBOSE("display-id=%" PRIu64 " config-id=%d" ,handle_,*config);
@@ -824,7 +821,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetColorModes(uint32_t *num_modes,
 HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayAttribute(hwc2_config_t config,
                                                        int32_t attribute_in,
                                                        int32_t *value) {
-  HWC2_ALOGD_IF_VERBOSE("display-id=%" PRIu64,handle_);
+  HWC2_ALOGD_IF_VERBOSE("display-id=%" PRIu64 " attr=%d",handle_, attribute_in);
 
   if(ctx_.bStandardSwitchResolution){
     auto mode = std::find_if(sf_modes_.begin(),
@@ -862,9 +859,10 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayAttribute(hwc2_config_t config,
         break;
       default:
         *value = -1;
-        return HWC2::Error::BadConfig;
+        ALOGW("Unsupported attribute %d", attribute);
+        return HWC2::Error::Unsupported;
     }
-  }else{
+  } else {
 
     static const int32_t kUmPerInch = 25400;
     uint32_t mm_width = connector_->mm_width();
@@ -900,7 +898,8 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayAttribute(hwc2_config_t config,
         break;
       default:
         *value = -1;
-        return HWC2::Error::BadConfig;
+        ALOGW("Unsupported attribute %d", attribute);
+        return HWC2::Error::Unsupported;
     }
   }
   return HWC2::Error::None;
@@ -999,7 +998,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayConfigs(uint32_t *num_configs,
 
 
     *num_configs = sf_modes_.size();
-  }else{
+  } else {
     UpdateDisplayInfo();
     const DrmMode best_mode = connector_->active_mode();
 
@@ -1029,7 +1028,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayConfigs(uint32_t *num_configs,
           ctx_.framebuffer_width = ctx_.framebuffer_width * (2160.0 / ctx_.framebuffer_height);
           ctx_.framebuffer_height = 2160;
         }
-      }else{
+      } else {
         char value[PROPERTY_VALUE_MAX];
         property_get("persist.framebuffer.support4kUI", value, "false");
         if(strncmp(value, "false", 4) == 0) {
@@ -1046,22 +1045,22 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayConfigs(uint32_t *num_configs,
       ALOGE("Failed to find available display mode for display %" PRIu64 "\n", handle_);
     }
 
-    if(connector_->isHorizontalSpilt()){
-      ctx_.rel_xres = best_mode.h_display() / DRM_CONNECTOR_SPILT_RATIO;
+    if(connector_->isHorizontalSplit()){
+      ctx_.rel_xres = best_mode.h_display() / DRM_CONNECTOR_SPLIT_RATIO;
       ctx_.rel_yres = best_mode.v_display();
-      ctx_.framebuffer_width = ctx_.framebuffer_width / DRM_CONNECTOR_SPILT_RATIO;
-      if(handle_ >= DRM_CONNECTOR_SPILT_MODE_MASK){
-        ctx_.rel_xoffset = best_mode.h_display() / DRM_CONNECTOR_SPILT_RATIO;
+      ctx_.framebuffer_width = ctx_.framebuffer_width / DRM_CONNECTOR_SPLIT_RATIO;
+      if(handle_ >= DRM_CONNECTOR_SPLIT_MODE_MASK){
+        ctx_.rel_xoffset = best_mode.h_display() / DRM_CONNECTOR_SPLIT_RATIO;
         ctx_.rel_yoffset = 0;//best_mode.v_display() / 2;
       }
-    }else if(connector_->isCropSpilt()){
+    }else if(connector_->isCropSplit()){
       int32_t fb_w = 0, fb_h = 0;
-      connector_->getCropSpiltFb(&fb_w, &fb_h);
+      connector_->getCropSplitFb(&fb_w, &fb_h);
       ctx_.framebuffer_width = fb_w;
       ctx_.framebuffer_height = fb_h;
       ctx_.rel_xres = best_mode.h_display();
       ctx_.rel_yres = best_mode.v_display();
-    }else{
+    } else {
       ctx_.rel_xres = best_mode.h_display();
       ctx_.rel_yres = best_mode.v_display();
     }
@@ -1102,7 +1101,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayConfigs(uint32_t *num_configs,
       for(int index = 0 ; index <= vrr_mode.size(); index++){
         configs[index] = index;
       }
-    }else{
+    } else {
       if (!configs) {
         *num_configs = 1;
         return HWC2::Error::None;
@@ -1143,7 +1142,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayRequests(int32_t *display_requests,
     if (!layers || !layer_requests){
       *num_elements = num_request;
       return HWC2::Error::None;
-    }else{
+    } else {
       *display_requests = 0;
       return HWC2::Error::None;
     }
@@ -1154,7 +1153,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayRequests(int32_t *display_requests,
     if (!layers || !layer_requests){
       *num_elements = num_request;
       return HWC2::Error::None;
-    }else{
+    } else {
       *display_requests = 0;
       return HWC2::Error::None;
     }
@@ -1177,7 +1176,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayRequests(int32_t *display_requests,
       //     implement ClientTarget feature.
       *display_requests = HWC2_DISPLAY_REQUEST_FLIP_CLIENT_TARGET;
     }
-  }else{
+  } else {
       *display_requests = 0;
   }
 
@@ -1211,7 +1210,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetHdrCapabilities(
   int display = static_cast<int>(handle_);
   int HdrIndex = 0;
 
-    if (!connector_) {
+  if (!connector_) {
     ALOGE("%s:Failed to get connector for display %d line=%d", __FUNCTION__,display,__LINE__);
     return HWC2::Error::None;
   }
@@ -1299,16 +1298,16 @@ void DrmHwcTwo::HwcDisplay::AddFenceToRetireFence(int fd) {
             close(retire_fence_fd);
             retire_fence_fd = retire_fence_merge;
             HWC2_ALOGD_IF_DEBUG("RetireFence(%d) %s frame = %d merge %s sucess!", retire_fence_fd, acBuf, frame_no_, rf->getName().c_str());
-          }else{
+          } else {
             HWC2_ALOGE("RetireFence(%d) %s frame = %d merge %s faile!", retire_fence_fd, acBuf,frame_no_, rf->getName().c_str());
           }
-        }else{
+        } else {
           retire_fence_fd = dup(rf->getFd());
           continue;
         }
       }
     }
-  }else{
+  } else {
     retire_fence_fd = fd;
   }
   d_retire_fence_.add(retire_fence_fd, acBuf);
@@ -1410,7 +1409,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidatePlanes() {
            composition_planes_) = planner_->TryHwcPolicy(layers, plane_groups, crtc_,
                                                          static_screen_opt_ ||
                                                          force_gles_ ||
-                                                         connector_->isCropSpilt());
+                                                         connector_->isCropSplit());
   if (ret){
     ALOGE("First, GLES policy fail ret=%d", ret);
     return HWC2::Error::BadConfig;
@@ -1431,10 +1430,10 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidatePlanes() {
         ALOGD_IF(LogLevel(DBG_INFO),"[%.4" PRIu32 "]=Device-Sr : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
       }else if(drm_hwc_layer.bUseMemc_){
         ALOGD_IF(LogLevel(DBG_INFO),"[%.4" PRIu32 "]=Device-Memc : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
-      }else{
+      } else {
         ALOGD_IF(LogLevel(DBG_INFO),"[%.4" PRIu32 "]=Device : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
       }
-    }else{
+    } else {
       auto map_hwc2layer = layers_.find(drm_hwc_layer.uId_);
       map_hwc2layer->second.set_validated_type(HWC2::Composition::Client);
       ALOGD_IF(LogLevel(DBG_INFO),"[%.4" PRIu32 "]=Client : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
@@ -1465,7 +1464,7 @@ void DrmHwcTwo::HwcDisplay::UpdateSvepState() {
     bLastSvepState_ = exist_svep_layer;
     if(exist_svep_layer){
       property_set("vendor.hwc.svep_state","1");
-    }else{
+    } else {
       property_set("vendor.hwc.svep_state","0");
     }
 
@@ -1473,11 +1472,11 @@ void DrmHwcTwo::HwcDisplay::UpdateSvepState() {
     int fd_ddr_state = open("/sys/class/devfreq/dmc/system_status", O_WRONLY);
     if (fd_ddr_state < 0) {
         HWC2_ALOGD_IF_DEBUG("failed to open /sys/class/devfreq/dmc/system_status ret =%d", fd_ddr_state);
-    }else{
+    } else {
       if(exist_svep_layer){
         // S 状态是专门提供给SVEP的场景变频, 进入SVEP场景变频
         write(fd_ddr_state, "S", sizeof(char));
-      }else{
+      } else {
         // s 状态是专门提供给SVEP的场景变频, 退出SVEP场景变频
         write(fd_ddr_state, "s", sizeof(char));
       }
@@ -1625,7 +1624,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::CreateComposition() {
       if(l.second.sf_type() == HWC2::Composition::Device){
         sp<ReleaseFence> rf = composition->GetReleaseFence(l.first);
         l.second.set_release_fence(rf);
-      }else{
+      } else {
         l.second.set_release_fence(ReleaseFence::NO_FENCE);
       }
     }
@@ -1767,7 +1766,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::PresentVirtualDisplay(int32_t *retire_fence) 
         if(im_state == IM_STATUS_SUCCESS){
           HWC2_ALOGD_IF_DEBUG("call im2d reset Success");
           mHasResetBufferId_.insert(bufferinfo->uBufferId_);
-        }else{
+        } else {
           HWC2_ALOGE("call im2d reset fail, ret=%d Error=%s", im_state, imStrError(im_state));
         }
       }
@@ -1834,13 +1833,13 @@ HWC2::Error DrmHwcTwo::HwcDisplay::PresentVirtualDisplay(int32_t *retire_fence) 
           dst_rect.height = (int)(bufferinfo->iWidth_ * wbMode.height() / (wbMode.width() * 1.0));
           dst_rect.x = 0;
           dst_rect.y = (bufferinfo->iHeight_ - dst_rect.height) / 2;
-        }else{
+        } else {
           dst_rect.width = (int)((bufferinfo->iHeight_) * wbMode.width() / (wbMode.height() * 1.0));
           dst_rect.height = bufferinfo->iHeight_;
           dst_rect.x = (bufferinfo->iWidth_ - dst_rect.width) / 2;
           dst_rect.y = 0;
         }
-      }else{
+      } else {
         dst_rect.x = 0;
         dst_rect.y = 0;
         dst_rect.width  = bufferinfo->iWidth_;
@@ -1868,7 +1867,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::PresentVirtualDisplay(int32_t *retire_fence) 
         output_layer_.DumpData();
       }
     }
-  }else{
+  } else {
     if(client_layer_.acquire_fence() != NULL){
       if(client_layer_.acquire_fence()->wait(1500)){
           HWC2_ALOGE("WB client layer wait acquirefence 1500ms timeout!");
@@ -1888,7 +1887,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::PresentDisplay(int32_t *retire_fence) {
 
   int32_t merge_retire_fence = -1;
   // 拼接主屏需要遍历其他拼接子屏幕
-  if(connector_->IsSpiltPrimary()){
+  if(connector_->IsSplitPrimary()){
     DoMirrorDisplay(&merge_retire_fence);
   }
 
@@ -1905,12 +1904,12 @@ HWC2::Error DrmHwcTwo::HwcDisplay::PresentDisplay(int32_t *retire_fence) {
   if(ret != HWC2::Error::None ||
      !validate_success_ ||
      connector_->type() == DRM_MODE_CONNECTOR_VIRTUAL){
-    ALOGE_IF(LogLevel(DBG_ERROR),"Check display %" PRIu64 " state fail %s, %s,line=%d", handle_,
+    ALOGE_IF(LogLevel(DBG_ERROR),"Check display %" PRIu64 " state fail %s, %s():%d", handle_,
           validate_success_? "" : "or validate fail.",__FUNCTION__, __LINE__);
     if(ret == HWC2::Error::BadLayer){
       ClearDisplay();
     }
-  }else{
+  } else {
     ret = CreateComposition();
     if (ret == HWC2::Error::BadLayer) {
       // Can we really have no client or device layers?
@@ -1925,10 +1924,10 @@ HWC2::Error DrmHwcTwo::HwcDisplay::PresentDisplay(int32_t *retire_fence) {
       sprintf(acBuf,"RTD%" PRIu64 "M-FN%d-%d", handle_, frame_no_, 0);
       sp<ReleaseFence> rt = sp<ReleaseFence>(new ReleaseFence(merge_retire_fence, acBuf));
       *retire_fence = rt->merge(d_retire_fence_.get()->getFd(), acBuf);
-    }else{
+    } else {
       *retire_fence = merge_retire_fence;
     }
-  }else{
+  } else {
     // The retire fence returned here is for the last frame, so return it and
     // promote the next retire fence
     *retire_fence = d_retire_fence_.get()->isValid() ? dup(d_retire_fence_.get()->getFd()) : -1;
@@ -1993,8 +1992,8 @@ HWC2::Error DrmHwcTwo::HwcDisplay::SetActiveConfig(hwc2_config_t config) {
     drm_->UpdateDisplayMode(handle_);
     // SetDisplayModeInfo cost 2.5ms - 5ms, a A few cases cost 10ms - 20ms
     connector_->SetDisplayModeInfo(handle_);
-  }else{
-    if(connector_->isCropSpilt()){
+  } else {
+    if(connector_->isCropSplit()){
       int32_t srcX, srcY, srcW, srcH;
       connector_->getCropInfo(&srcX, &srcY, &srcW, &srcH);
       hwc_rect_t display_frame = {.left = 0,
@@ -2008,7 +2007,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::SetActiveConfig(hwc2_config_t config) {
                                  .bottom = srcY + srcH + 0.0f};
       client_layer_.SetLayerSourceCrop(source_crop);
 
-    }else{
+    } else {
       // Setup the client layer's dimensions
       hwc_rect_t display_frame = {.left = 0,
                                   .top = 0,
@@ -2141,13 +2140,13 @@ HWC2::Error DrmHwcTwo::HwcDisplay::SetPowerMode(int32_t mode_in) {
   HWC2_ALOGD_IF_VERBOSE("display-id=%" PRIu64 ", mode_in=%d",handle_,mode_in);
 
   // 拼接屏幕主屏需要更新拼接副屏的电源状态
-  if(connector_->IsSpiltPrimary()){
+  if(connector_->IsSplitPrimary()){
     for (auto &conn : drm_->connectors()) {
-      if(!conn->isCropSpilt()){
+      if(!conn->isCropSplit()){
         continue;
       }
       int display_id = conn->display();
-      if(!conn->IsSpiltPrimary()){
+      if(!conn->IsSplitPrimary()){
         auto &display = resource_manager_->GetHwc2()->displays_.at(display_id);
         display.SetPowerMode(mode_in);
       }
@@ -2189,7 +2188,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::SetPowerMode(int32_t mode_in) {
 
   int fb0_fd = resource_manager_->getFb0Fd();
   if(fb0_fd<=0)
-    ALOGE_IF(LogLevel(DBG_ERROR),"%s,line=%d fb0_fd = %d can't operation /dev/graphics/fb0 node.",
+    ALOGE_IF(LogLevel(DBG_ERROR),"%s():%d fb0_fd = %d can't operation /dev/graphics/fb0 node.",
               __FUNCTION__,__LINE__,fb0_fd);
   int fb_blank = 0;
   if(dpms_value == DRM_MODE_DPMS_OFF)
@@ -2229,7 +2228,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::SetPowerMode(int32_t mode_in) {
         }
       }
     }
-  }else{
+  } else {
     if(connector_->hotplug()){
       ret = connector_->UpdateModes();
       if (ret) {
@@ -2274,7 +2273,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidateVirtualDisplay(uint32_t *num_types,
     }
 
     if(!layers_.size()){
-      HWC2_ALOGI("display %" PRIu64 " layer size is %zu, %s,line=%d", handle_, layers_.size(),
+      HWC2_ALOGI("display %" PRIu64 " layer size is %zu, %s():%d", handle_, layers_.size(),
             __FUNCTION__, __LINE__);
       return HWC2::Error::None;
     }
@@ -2315,7 +2314,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidateVirtualDisplay(uint32_t *num_types,
       if (!connector) {
         HWC2_ALOGD_IF_DEBUG("Failed to get WB connector for display=%" PRIu64 " wb-display %d frame_no=%d", handle_, WBDisplayId, frame_no_);
         bUseWriteBack_ = false;
-      }else{
+      } else {
         if(connector->state() != DRM_MODE_CONNECTED){
           HWC2_ALOGD_IF_DEBUG("WB Connector %u type=%s, type_id=%d, state is DRM_MODE_DISCONNECTED,"
                               " skip init. display=%" PRIu64 " wb-display %d frame_no=%d",
@@ -2335,7 +2334,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidateVirtualDisplay(uint32_t *num_types,
           bUseWriteBack_ = false;
         }
       }
-    }else{
+    } else {
       bUseWriteBack_ = false;
       HWC2_ALOGD_IF_DEBUG("WB display %d is invalid, disable HW VDS.", WBDisplayId);
     }
@@ -2344,7 +2343,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidateVirtualDisplay(uint32_t *num_types,
       DrmHwcTwo::HwcLayer &layer = l.second;
       if(bUseWriteBack_){
         layer.set_validated_type(HWC2::Composition::Device);
-      }else{
+      } else {
         layer.set_validated_type(HWC2::Composition::Client);
       }
       ++*num_types;
@@ -2363,16 +2362,16 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidateDisplay(uint32_t *num_types,
     return ValidateVirtualDisplay(num_types, num_requests);;
   }
 
-  if(LogLevel(DBG_DEBUG))
-    DumpDisplayLayersInfo();
+  //if(LogLevel(DBG_DEBUG))
+  //  DumpDisplayLayersInfo();
 
   if(!init_success_){
     HWC2_ALOGD_IF_ERR("init_success_=%d skip.",init_success_);
-    if(connector_->IsSpiltPrimary()){
+    if(connector_->IsSplitPrimary()){
       for (std::pair<const hwc2_layer_t, DrmHwcTwo::HwcLayer> &l : layers_){
           l.second.set_validated_type(HWC2::Composition::Client);
       }
-    }else{
+    } else {
       for (std::pair<const hwc2_layer_t, DrmHwcTwo::HwcLayer> &l : layers_){
           l.second.set_validated_type(l.second.sf_type());
       }
@@ -2413,14 +2412,14 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidateDisplay(uint32_t *num_types,
   for (std::pair<const hwc2_layer_t, DrmHwcTwo::HwcLayer> &l : layers_){
     if(gIsRK3528()){
       l.second.set_validated_type(HWC2::Composition::Device);
-    }else{
+    } else {
       l.second.set_validated_type(HWC2::Composition::Client);
     }
   }
 
   ret = CheckDisplayState();
   if(ret != HWC2::Error::None){
-    ALOGE_IF(LogLevel(DBG_ERROR),"Check display %" PRIu64 " state fail, %s,line=%d", handle_,
+    ALOGE_IF(LogLevel(DBG_ERROR),"Check display %" PRIu64 " state fail, %s():%d", handle_,
           __FUNCTION__, __LINE__);
     composition_planes_.clear();
     validate_success_ = false;
@@ -2457,12 +2456,14 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidateDisplay(uint32_t *num_types,
 
 #ifdef ANDROID_S
 HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayConnectionType(uint32_t *outType) {
-	if (connector_->internal())
+	if (connector_->internal()) {
 		*outType = static_cast<uint32_t>(HWC2::DisplayConnectionType::Internal);
-	else if (connector_->external())
+  } else if (connector_->external()) {
 		*outType = static_cast<uint32_t>(HWC2::DisplayConnectionType::External);
-	else
+  } else {
+    HWC2_ALOGW("Display %" PRIu64 " is not internal or external", handle_);
 		return HWC2::Error::BadConfig;
+  }
 
 	return HWC2::Error::None;
 }
@@ -2554,7 +2555,6 @@ int DrmHwcTwo::HwcDisplay::DumpDisplayLayersInfo(String8 &output){
                         frame_no_);
 
   output.append(
-              "------+-----+-----------+-----------+--------------------+-------------+------------+--------------------------------+------------------------+------------+--------+------------\n"
               "  id  |  z  |  req-type | fina-type |       handle       |  transform  |    blnd    |     source crop (l,t,r,b)      |          frame         | dataspace  |  mFps  | name       \n"
               "------+-----+-----------+-----------+--------------------+-------------+------------+--------------------------------+------------------------+------------+--------+------------\n");
   for (uint32_t z_order = 0; z_order <= layers_.size(); z_order++) {
@@ -2572,34 +2572,11 @@ int DrmHwcTwo::HwcDisplay::DumpDisplayLayersInfo(String8 &output){
 
 int DrmHwcTwo::HwcDisplay::DumpDisplayLayersInfo(){
   String8 output;
-  output.appendFormat(" DisplayId=%" PRIu64 ", Connector %u, Type = %s-%u, Connector state = %s , frame_no = %d\n",handle_,
-                        connector_->id(),
-                        isVirtual() ? "Virtual" : drm_->connector_type_str(connector_->type()),
-                        connector_->type_id(),
-                        connector_->state() == DRM_MODE_CONNECTED ? "DRM_MODE_CONNECTED" : "DRM_MODE_DISCONNECTED",
-                        frame_no_);
-
-  output.append(
-              "------+-----+-----------+-----------+--------------------+-------------+------------+--------------------------------+------------------------+------------+--------+------------\n"
-              "  id  |  z  |  sf-type  |  hwc-type |       handle       |  transform  |    blnd    |     source crop (l,t,r,b)      |          frame         | dataspace  |  mFps  | name       \n"
-              "------+-----+-----------+-----------+--------------------+-------------+------------+--------------------------------+------------------------+------------+--------+------------\n");
-  ALOGD("%s",output.string());
-  for (uint32_t z_order = 0; z_order <= layers_.size(); z_order++) {
-    for (auto &map_layer : layers_) {
-      HwcLayer &layer = map_layer.second;
-      if(layer.z_order() == z_order){
-        output.clear();
-        layer.DumpLayerInfo(output);
-        ALOGD("%s",output.string());
-        break;
-      }
-    }
-  }
-  output.clear();
-  output.append("------+-----+-----------+-----------+--------------------+-------------+------------+--------------------------------+------------------------+------------+--------+------------\n");
-  ALOGD("%s",output.string());
+  DumpDisplayLayersInfo(output);
+  ALOGD("%s",output.c_str());
   return 0;
 }
+
 int DrmHwcTwo::HwcDisplay::DumpAllLayerData(){
   char pro_value[PROPERTY_VALUE_MAX];
   property_get( PROPERTY_TYPE ".dump",pro_value,0);
@@ -2658,7 +2635,7 @@ int DrmHwcTwo::HwcDisplay::UpdateDisplayMode(){
       display_id = drm_->GetCommitMirrorDisplayId();
       DrmConnector *conn_mirror = drm_->GetConnectorForDisplay(display_id);
       if(!conn_mirror || conn_mirror->state() != DRM_MODE_CONNECTED){
-        ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d disable bCommitMirrorMode",__FUNCTION__,__LINE__);
+        ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d disable bCommitMirrorMode",__FUNCTION__,__LINE__);
         mirror_mode = false;
       }
 
@@ -2677,17 +2654,17 @@ int DrmHwcTwo::HwcDisplay::UpdateDisplayMode(){
 int DrmHwcTwo::HwcDisplay::UpdateDisplayInfo(){
   if(!ctx_.bStandardSwitchResolution){
     const DrmMode active_mode = connector_->active_mode();
-    if(connector_->isHorizontalSpilt()){
-      ctx_.rel_xres = active_mode.h_display() / DRM_CONNECTOR_SPILT_RATIO;
+    if(connector_->isHorizontalSplit()){
+      ctx_.rel_xres = active_mode.h_display() / DRM_CONNECTOR_SPLIT_RATIO;
       ctx_.rel_yres = active_mode.v_display();
-      if(handle_ >= DRM_CONNECTOR_SPILT_MODE_MASK){
-        ctx_.rel_xoffset = active_mode.h_display() / DRM_CONNECTOR_SPILT_RATIO;
+      if(handle_ >= DRM_CONNECTOR_SPLIT_MODE_MASK){
+        ctx_.rel_xoffset = active_mode.h_display() / DRM_CONNECTOR_SPLIT_RATIO;
         ctx_.rel_yoffset = 0;//best_mode.v_display() / 2;
       }
-    }else if(connector_->isCropSpilt()){
+    }else if(connector_->isCropSplit()){
       ctx_.rel_xres = active_mode.h_display();
       ctx_.rel_yres = active_mode.v_display();
-    }else{
+    } else {
       ctx_.rel_xres = active_mode.h_display();
       ctx_.rel_yres = active_mode.v_display();
     }
@@ -2718,7 +2695,7 @@ int DrmHwcTwo::HwcDisplay::UpdateHdmiOutputFormat(){
     int display_id = drm_->GetCommitMirrorDisplayId();
     DrmConnector *conn_mirror = drm_->GetConnectorForDisplay(display_id);
     if(!conn_mirror || conn_mirror->state() != DRM_MODE_CONNECTED){
-      ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d disable bCommitMirrorMode",__FUNCTION__,__LINE__);
+      ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d disable bCommitMirrorMode",__FUNCTION__,__LINE__);
       mirror_mode = false;
     }
 
@@ -2745,7 +2722,7 @@ int DrmHwcTwo::HwcDisplay::UpdateBCSH(){
     int display_id = drm_->GetCommitMirrorDisplayId();
     DrmConnector *conn_mirror = drm_->GetConnectorForDisplay(display_id);
     if(!conn_mirror || conn_mirror->state() != DRM_MODE_CONNECTED){
-      ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d disable bCommitMirrorMode",__FUNCTION__,__LINE__);
+      ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d disable bCommitMirrorMode",__FUNCTION__,__LINE__);
       mirror_mode = false;
     }
     if(mirror_mode){
@@ -2886,7 +2863,7 @@ int DrmHwcTwo::HwcDisplay::EnableMetadataHdrMode(DrmHwcLayer& hdrLayer){
   if((user_hdr_mode == 2 && is_hdr_display && is_input_hdr) ||
      (user_hdr_mode == 1 && is_hdr_display && is_input_hdr)){
     is_output_hdr = true;
-  }else{
+  } else {
     is_output_hdr = false;
   }
 
@@ -2939,7 +2916,7 @@ int DrmHwcTwo::HwcDisplay::EnableMetadataHdrMode(DrmHwcLayer& hdrLayer){
     }else if(hdrLayer.uEOTF == SMPTE_ST2084 && connector_->isSupportSt2084()){
       hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_ST2084;
     // 若没有匹配的 HDR 模式，则优先使用 HDR10 输出
-    }else{
+    } else {
       if(connector_->isSupportSt2084()){
         hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_ST2084;
       }else if(connector_->isSupportHLG()){
@@ -2949,7 +2926,7 @@ int DrmHwcTwo::HwcDisplay::EnableMetadataHdrMode(DrmHwcLayer& hdrLayer){
     // hdr10 最小亮度应该是0.05,算法提供接口是要求外部数值 0.05*100=5
     hdrLayer.metadataHdrParam_.hdr_hdmi_meta.dst_min = 5;
     hdrLayer.metadataHdrParam_.hdr_hdmi_meta.dst_max = hwc_get_int_property("persist.sys.vivid.max_brightness", "1000") * 100;
-  }else{
+  } else {
     hdrLayer.metadataHdrParam_.hdr_hdmi_meta.color_prim = COLOR_PRIM_BT709;
     hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_GAMMA_SDR;
     hdrLayer.metadataHdrParam_.hdr_hdmi_meta.dst_min = 10;
@@ -2964,7 +2941,7 @@ int DrmHwcTwo::HwcDisplay::EnableMetadataHdrMode(DrmHwcLayer& hdrLayer){
       HWC2_ALOGD_IF_ERR("Fail to lock dma buffer, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
       hdrLayer.metadataHdrParam_.codec_meta_exist = false;
       hdrLayer.metadataHdrParam_.p_hdr_codec_meta = NULL;
-    }else{
+    } else {
       uint16_t *u16_cpu_metadata = (uint16_t *)((uint8_t *)cpu_addr + offset);
       hdrLayer.metadataHdrParam_.codec_meta_exist = codec_meta_exist;
       hdrLayer.metadataHdrParam_.p_hdr_codec_meta = (RkMetaHdrHeader*)u16_cpu_metadata;
@@ -2979,12 +2956,12 @@ int DrmHwcTwo::HwcDisplay::EnableMetadataHdrMode(DrmHwcLayer& hdrLayer){
         if(ret){
           HWC2_ALOGD_IF_ERR("MetadataHdrparserFormat, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
           hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_ST2084;
-        }else{
+        } else {
           if(hdrLayer.metadataHdrFmtInfo_.hdr_format == HDRVIVID){
             if(connector_->isSupportSt2084()){
               hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_ST2084;
               HWC2_ALOGD_IF_INFO("Id=%d Name=%s is HLG dynamic, convert to HDR10.", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
-            }else{
+            } else {
               hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_GAMMA_SDR;
               HWC2_ALOGD_IF_INFO("Id=%d Name=%s is HLG dynamic, convert to SDR.", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
             }
@@ -2992,7 +2969,7 @@ int DrmHwcTwo::HwcDisplay::EnableMetadataHdrMode(DrmHwcLayer& hdrLayer){
         }
       }
     }
-  }else{
+  } else {
     // Metadata 不存在，则使用 Android Dataspace
     hdrLayer.metadataHdrParam_.codec_meta_exist = false;
     hdrLayer.metadataHdrParam_.p_hdr_codec_meta = NULL;
@@ -3160,30 +3137,30 @@ int DrmHwcTwo::HwcDisplay::UpdateSidebandMode(){
     if(tunnel_id != iLastTunnelId_){
       if(iLastTunnelId_ > 0){
         // tunnel id 不一致则先断开连接旧连接
-        int ret = dvp->DestoryConnection((int(handle_) + 1000), iLastTunnelId_);
+        int ret = dvp->DestroyConnection((int(handle_) + 1000), iLastTunnelId_);
         if(ret){
-          HWC2_ALOGD_IF_ERR("DestoryConnection display=%" PRIu64 " tunnel-id=%d fail ret=%d", handle_, iLastTunnelId_, ret);
-        }else{
-          HWC2_ALOGD_IF_INFO("DestoryConnection display=%" PRIu64 " tunnel-id=%d success ret=%d", handle_, iLastTunnelId_, ret);
+          HWC2_ALOGD_IF_ERR("DestroyConnection display=%" PRIu64 " tunnel-id=%d fail ret=%d", handle_, iLastTunnelId_, ret);
+        } else {
+          HWC2_ALOGD_IF_INFO("DestroyConnection display=%" PRIu64 " tunnel-id=%d success ret=%d", handle_, iLastTunnelId_, ret);
         }
       }
       // 创建新连接
       int ret = dvp->CreateConnection((int(handle_) + 1000), tunnel_id);
       if(ret){
         HWC2_ALOGD_IF_ERR("CreateConnection display=%" PRIu64 " fail tunnel-id=%d ret=%d", handle_, tunnel_id, ret);
-      }else{
+      } else {
         HWC2_ALOGD_IF_INFO("CreateConnection display=%" PRIu64 " tunnel-id=%d success ret=%d", handle_, tunnel_id, ret);
       }
       iLastTunnelId_ = tunnel_id;
     }
-  }else{
+  } else {
     if(iLastTunnelId_ > 0){
       // tunnel id 不一致则先断开连接旧连接
-      int ret = dvp->DestoryConnection((int(handle_) + 1000), iLastTunnelId_);
+      int ret = dvp->DestroyConnection((int(handle_) + 1000), iLastTunnelId_);
       if(ret){
-        HWC2_ALOGD_IF_ERR("DestoryConnection display=%" PRIu64 " tunnel-id=%d fail ret=%d", handle_, iLastTunnelId_, ret);
-      }else{
-        HWC2_ALOGD_IF_INFO("DestoryConnection display=%" PRIu64 " tunnel-id=%d success ret=%d", handle_, iLastTunnelId_, ret);
+        HWC2_ALOGD_IF_ERR("DestroyConnection display=%" PRIu64 " tunnel-id=%d fail ret=%d", handle_, iLastTunnelId_, ret);
+      } else {
+        HWC2_ALOGD_IF_INFO("DestroyConnection display=%" PRIu64 " tunnel-id=%d success ret=%d", handle_, iLastTunnelId_, ret);
         iLastTunnelId_ = 0;
       }
     }
@@ -3201,7 +3178,7 @@ int DrmHwcTwo::HwcDisplay::SwitchHdrMode(){
           return 0;
         }
       // 其他平台的 HDR 模式处理
-      }else{
+      } else {
         if(drmHwcLayer.bHdr_){
           // 其他平台通用的判断是否需要进入HDR模式逻辑
           if(DisableHdrMode()){
@@ -3343,27 +3320,27 @@ int DrmHwcTwo::HwcDisplay::InvalidateControl(uint64_t refresh, int refresh_cnt){
 }
 
 int DrmHwcTwo::HwcDisplay::DoMirrorDisplay(int32_t *retire_fence){
-  if(!connector_->isCropSpilt()){
+  if(!connector_->isCropSplit()){
     return 0;
   }
 
-  if(!connector_->IsSpiltPrimary()){
+  if(!connector_->IsSplitPrimary()){
     return 0;
   }
 
   int32_t merge_rt_fence = -1;
   int32_t display_cnt = 1;
   for (auto &conn : drm_->connectors()) {
-    if(!conn->isCropSpilt()){
+    if(!conn->isCropSplit()){
       continue;
     }
     int display_id = conn->display();
-    if(!conn->IsSpiltPrimary()){
+    if(!conn->IsSplitPrimary()){
       auto &display = resource_manager_->GetHwc2()->displays_.at(display_id);
       if (conn->state() == DRM_MODE_CONNECTED) {
         static hwc2_layer_t layer_id = 0;
         if(display.has_layer(layer_id)){
-        }else{
+        } else {
           display.CreateLayer(&layer_id);
         }
         HwcLayer &layer = display.get_layer(layer_id);
@@ -3399,13 +3376,13 @@ int DrmHwcTwo::HwcDisplay::DoMirrorDisplay(int32_t *retire_fence){
               int32_t merge_rt_fence_temp = merge_rt_fence;
               merge_rt_fence = rt->merge(merge_rt_fence, acBuf);
               close(merge_rt_fence_temp);
-            }else{
+            } else {
               HWC2_ALOGE("connector %u type=%s, type_id=%d is MirrorDisplay get retireFence fail.\n",
                           conn->id(),
                           drm_->connector_type_str(conn->type()),
                           conn->type_id());
             }
-        }else{
+        } else {
           merge_rt_fence = rt_fence;
         }
       }
@@ -3457,7 +3434,7 @@ HWC2::Error DrmHwcTwo::HwcLayer::SetLayerBuffer(buffer_handle_t buffer,
 
   if(need_cache){
     CacheBufferInfo(buffer);
-  }else{
+  } else {
     NoCacheBufferInfo(buffer);
   }
   acquire_fence_ = sp<AcquireFence>(new AcquireFence(acquire_fence));
@@ -3539,12 +3516,12 @@ HWC2::Error DrmHwcTwo::HwcLayer::SetLayerSidebandStream(
       // sbi->tunnel_id 不等于0才认为是有效的Sideband 2.0 handle
       if(sbi->tunnel_id != 0){
         sidebandStreamHandle_ = stream;
-      }else{// 否则设置为NULL
+      } else {// 否则设置为NULL
         sidebandStreamHandle_ = NULL;
       }
     }
     bSideband2_ = true;
-  }else{
+  } else {
     setSidebandStream(stream);
   }
 
@@ -3619,7 +3596,7 @@ void DrmHwcTwo::HwcLayer::PopulateSidebandLayer(DrmHwcLayer *drmHwcLayer,
         drmHwcLayer->uGemHandle_ = 0;
         drmHwcLayer->sLayerName_ = std::string("SidebandStream-2.0");
         drmHwcLayer->eDataSpace_ = (android_dataspace_t)mSidebandInfo_.data_space;
-      }else{
+      } else {
         drmHwcLayer->iFd_     = -1;
         drmHwcLayer->iWidth_  = -1;
         drmHwcLayer->iHeight_ = -1;
@@ -3632,7 +3609,7 @@ void DrmHwcTwo::HwcLayer::PopulateSidebandLayer(DrmHwcLayer *drmHwcLayer,
         drmHwcLayer->uGemHandle_ = 0;
         drmHwcLayer->sLayerName_.clear();
       }
-    }else{
+    } else {
       drmHwcLayer->bSidebandStreamLayer_ = true;
       drmHwcLayer->sf_handle     = mCurrentState.sidebandStreamHandle_;
       drmHwcLayer->SetDisplayFrame(mCurrentState.display_frame_, ctx);
@@ -3660,7 +3637,7 @@ void DrmHwcTwo::HwcLayer::PopulateSidebandLayer(DrmHwcLayer *drmHwcLayer,
         drmHwcLayer->uFourccFormat_   = pBufferInfo_->uFourccFormat_;
         drmHwcLayer->uModifier_       = pBufferInfo_->uModifier_;
         drmHwcLayer->sLayerName_      = pBufferInfo_->sLayerName_;
-      }else{
+      } else {
         drmHwcLayer->iFd_     = -1;
         drmHwcLayer->iWidth_  = -1;
         drmHwcLayer->iHeight_ = -1;
@@ -3703,7 +3680,7 @@ void DrmHwcTwo::HwcLayer::PopulateNormalLayer(DrmHwcLayer *drmHwcLayer,
       drmHwcLayer->uModifier_       = pBufferInfo_->uModifier_;
       drmHwcLayer->sLayerName_      = pBufferInfo_->sLayerName_;
       drmHwcLayer->uByteStridePlanes_ = pBufferInfo_->uByteStridePlanes_;
-    }else{
+    } else {
       drmHwcLayer->iFd_     = -1;
       drmHwcLayer->iWidth_  = -1;
       drmHwcLayer->iHeight_ = -1;
@@ -3760,7 +3737,7 @@ void DrmHwcTwo::HwcLayer::PopulateDrmLayer(hwc2_layer_t layer_id, DrmHwcLayer *d
   // SidebandStream layer
   if(sidebandStreamHandle_ != NULL){
     PopulateSidebandLayer(drmHwcLayer, ctx);
-  }else{
+  } else {
     PopulateNormalLayer(drmHwcLayer, ctx);
   }
 #ifdef RK3528
@@ -3849,7 +3826,7 @@ void DrmHwcTwo::HwcLayer::PopulateFB(hwc2_layer_t layer_id, DrmHwcLayer *drmHwcL
   if(!validate){
     drmHwcLayer->sf_handle     = buffer_;
     drmHwcLayer->acquire_fence = acquire_fence_;
-  }else{
+  } else {
     // Commit mirror function
     drmHwcLayer->SetDisplayFrameMirror(mCurrentState.display_frame_);
     drmHwcLayer->bMatch_ = false;
@@ -3878,7 +3855,7 @@ void DrmHwcTwo::HwcLayer::PopulateFB(hwc2_layer_t layer_id, DrmHwcLayer *drmHwcL
     drmHwcLayer->uFourccFormat_   = pBufferInfo_->uFourccFormat_;
     drmHwcLayer->uModifier_       = pBufferInfo_->uModifier_;
     drmHwcLayer->sLayerName_      = pBufferInfo_->sLayerName_;
-  }else{
+  } else {
     drmHwcLayer->iFd_     = -1;
     drmHwcLayer->iWidth_  = -1;
     drmHwcLayer->iHeight_ = -1;
@@ -4095,10 +4072,10 @@ int DrmHwcTwo::HwcLayer::DoPq(bool validate, DrmHwcLayer *drmHwcLayer, hwc2_drm_
       }
   }
   drmHwcLayer->Init();
-  if(gIsDrmVerison6_1()){
+  if(gIsDrmVersion6_1()){
     drmHwcLayer->uColorSpace.colorspace_kernel_6_1_.color_encoding_ = DRM_COLOR_YCBCR_BT601;
     drmHwcLayer->uColorSpace.colorspace_kernel_6_1_.color_range_ = DRM_COLOR_YCBCR_FULL_RANGE;
-  }else{
+  } else {
     drmHwcLayer->uColorSpace.colorspace_kernel_510_ = V4L2_COLORSPACE_JPEG;
   }
   return 0;
@@ -4132,7 +4109,7 @@ void DrmHwcTwo::HwcLayer::DumpLayerInfo(String8 &output) {
 }
 int DrmHwcTwo::HwcLayer::DumpData() {
   if(!buffer_)
-    ALOGI_IF(LogLevel(DBG_INFO),"%s,line=%d LayerId=%u Buffer is null.",__FUNCTION__,__LINE__,id_);
+    ALOGI_IF(LogLevel(DBG_INFO),"%s():%d LayerId=%u Buffer is null.",__FUNCTION__,__LINE__,id_);
 
   void* cpu_addr = NULL;
   static int frame_cnt =0;
@@ -4175,7 +4152,7 @@ int DrmHwcTwo::HwcLayer::DumpData() {
 
   ret = drmGralloc_->hwc_get_handle_unlock(buffer_);
   if(ret){
-    ALOGE("%s,line=%d, LayerId=%u, unlock fail ret = %d ",__FUNCTION__,__LINE__,id_,ret);
+    ALOGE("%s():%d, LayerId=%u, unlock fail ret = %d ",__FUNCTION__,__LINE__,id_,ret);
     return ret;
   }
 
@@ -4236,27 +4213,27 @@ void DrmHwcTwo::HandleInitialHotplugState(DrmDevice *drmDevice) {
           continue;
         // HWC_DISPLAY_PRIMARY display have been hotplug
         if(conn->display() == HWC_DISPLAY_PRIMARY){
-          // SpiltDisplay Hotplug
-          if(conn->isHorizontalSpilt()){
-            HandleDisplayHotplug((conn->GetSpiltModeId()), conn->state());
-            ALOGI("HWC2 Init: SF register connector %u type=%s, type_id=%d SpiltDisplay=%d\n",
-              conn->id(),drmDevice->connector_type_str(conn->type()),conn->type_id(),conn->GetSpiltModeId());
+          // SplitDisplay Hotplug
+          if(conn->isHorizontalSplit()){
+            HandleDisplayHotplug((conn->GetSplitModeId()), conn->state());
+            ALOGI("HWC2 Init: SF register connector %u type=%s, type_id=%d SplitDisplay=%d\n",
+              conn->id(),drmDevice->connector_type_str(conn->type()),conn->type_id(),conn->GetSplitModeId());
           }
           continue;
         }
-        // SpiltDisplay Hotplug
-        if(conn->isCropSpilt()){
-          if(conn->IsSpiltPrimary()){
+        // SplitDisplay Hotplug
+        if(conn->isCropSplit()){
+          if(conn->IsSplitPrimary()){
             HandleDisplayHotplug(conn->display(), conn->state());
             ALOGI("HWC2 Init: SF register connector %u type=%s, type_id=%d display-id=%d\n",
               conn->id(),drmDevice->connector_type_str(conn->type()),conn->type_id(),conn->display());
               continue;
-          }else{
-            // CropSpilt
-            HWC2_ALOGI("HWC2 Init: not to register connector %u type=%s, type_id=%d isCropSpilt=%d\n",
+          } else {
+            // CropSplit
+            HWC2_ALOGI("HWC2 Init: not to register connector %u type=%s, type_id=%d isCropSplit=%d\n",
                       conn->id(),drmDevice->connector_type_str(conn->type()),
                       conn->type_id(),
-                      conn->isCropSpilt());
+                      conn->isCropSplit());
             continue;
           }
         }
@@ -4264,11 +4241,11 @@ void DrmHwcTwo::HandleInitialHotplugState(DrmDevice *drmDevice) {
         ALOGI("HWC2 Init: SF register connector %u type=%s, type_id=%d \n",
           conn->id(),drmDevice->connector_type_str(conn->type()),conn->type_id());
         HandleDisplayHotplug(conn->display(), conn->state());
-        // SpiltDisplay Hotplug
-        if(conn->isHorizontalSpilt()){
-          HandleDisplayHotplug((conn->GetSpiltModeId()), conn->state());
-          ALOGI("HWC2 Init: SF register connector %u type=%s, type_id=%d SpiltDisplay=%d\n",
-            conn->id(),drmDevice->connector_type_str(conn->type()),conn->type_id(),conn->GetSpiltModeId());
+        // SplitDisplay Hotplug
+        if(conn->isHorizontalSplit()){
+          HandleDisplayHotplug((conn->GetSplitModeId()), conn->state());
+          ALOGI("HWC2 Init: SF register connector %u type=%s, type_id=%d SplitDisplay=%d\n",
+            conn->id(),drmDevice->connector_type_str(conn->type()),conn->type_id(),conn->GetSplitModeId());
         }
       }
     }
@@ -4294,7 +4271,7 @@ void DrmHwcTwo::DrmHotplugHandler::HdmiTvOnlyOne(PLUG_EVENT_TYPE hdmi_hotplug_st
             HWC2_ALOGE("hwc_hotplug: %s connector %u type=%s type_id=%d state is error, skip hotplug.",
                       cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                       conn->id(),drm_->connector_type_str(conn->type()), conn->type_id());
-          }else{
+          } else {
             HWC2_ALOGI("hwc_hotplug: %s connector %u type=%s type_id=%d send hotplug event to SF.",
                       cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                       conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
@@ -4305,7 +4282,7 @@ void DrmHwcTwo::DrmHotplugHandler::HdmiTvOnlyOne(PLUG_EVENT_TYPE hdmi_hotplug_st
       }
     }
   // RK3528 HDMI接入，则需要销毁 TV 到 SurfaceFlinger
-  }else{
+  } else {
     // 检查HDMI连接状态
     bool hdmi_conneted = false;
     for (auto &conn : drm_->connectors()) {
@@ -4357,7 +4334,7 @@ void DrmHwcTwo::DrmHotplugHandler::HandleEvent(uint64_t timestamp_us) {
     // 当前状态为未连接，则为拔出事件
     if(cur_state == DRM_MODE_DISCONNECTED){
       event_type = DRM_HOTPLUG_UNPLUG_EVENT;
-    }else{
+    } else {
       event_type = DRM_HOTPLUG_PLUG_EVENT;
     }
 
@@ -4381,31 +4358,31 @@ void DrmHwcTwo::DrmHotplugHandler::HandleEvent(uint64_t timestamp_us) {
         HWC2_ALOGE("hwc_hotplug: %s connector %u type=%s type_id=%d state is error, skip hotplug.",
                    cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                    conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
-      }else if(conn->isCropSpilt()){
-          HWC2_ALOGI("hwc_hotplug: %s connector %u type=%s type_id=%d isCropSpilt skip hotplug.",
+      }else if(conn->isCropSplit()){
+          HWC2_ALOGI("hwc_hotplug: %s connector %u type=%s type_id=%d isCropSplit skip hotplug.",
                     cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                     conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
           display.SetPowerMode(HWC2_POWER_MODE_ON);
-      }else{
+      } else {
         HWC2_ALOGI("hwc_hotplug: %s connector %u type=%s type_id=%d send hotplug event to SF.",
                    cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                    conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
         hwc2_->HandleDisplayHotplug(display_id, cur_state);
         display.SyncPowerMode();
       }
-    }else{
+    } else {
       ret |= (int32_t)display.ClearDisplay();
       ret |= (int32_t)drm_->ReleaseDpyRes(display_id);
       if(ret != 0){
         HWC2_ALOGE("hwc_hotplug: %s connector %u type=%s type_id=%d state is error, skip hotplug.",
                    cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                    conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
-      }else if(conn->isCropSpilt()){
-          HWC2_ALOGI("hwc_hotplug: %s connector %u type=%s type_id=%d isCropSpilt skip hotplug.",
+      }else if(conn->isCropSplit()){
+          HWC2_ALOGI("hwc_hotplug: %s connector %u type=%s type_id=%d isCropSplit skip hotplug.",
                     cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                     conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
         // display.SetPowerMode(HWC2_POWER_MODE_OFF);
-      }else{
+      } else {
         HWC2_ALOGI("hwc_hotplug: %s connector %u type=%s type_id=%d send hotplug event to SF.",
                    cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                    conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
@@ -4413,35 +4390,35 @@ void DrmHwcTwo::DrmHotplugHandler::HandleEvent(uint64_t timestamp_us) {
       }
     }
 
-    // SpiltDisplay Hoplug.
+    // SplitDisplay Hoplug.
     ret = 0;
-    if(conn->isHorizontalSpilt()){
-      display_id = conn->GetSpiltModeId();
-      auto &spilt_display = hwc2_->displays_.at(display_id);
+    if(conn->isHorizontalSplit()){
+      display_id = conn->GetSplitModeId();
+      auto &split_display = hwc2_->displays_.at(display_id);
       if (cur_state == DRM_MODE_CONNECTED) {
-        ret |= (int32_t)spilt_display.HoplugEventTmeline();
-        ret |= (int32_t)spilt_display.UpdateDisplayMode();
-        ret |= (int32_t)spilt_display.CheckStateAndReinit(!hwc2_->IsHasRegisterDisplayId(display_id));
-        ret |= (int32_t)spilt_display.ChosePreferredConfig();
+        ret |= (int32_t)split_display.HoplugEventTmeline();
+        ret |= (int32_t)split_display.UpdateDisplayMode();
+        ret |= (int32_t)split_display.CheckStateAndReinit(!hwc2_->IsHasRegisterDisplayId(display_id));
+        ret |= (int32_t)split_display.ChosePreferredConfig();
         if(ret != 0){
           HWC2_ALOGE("hwc_hotplug: %s connector %u type=%s type_id=%d state is error, skip hotplug.",
                     cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                     conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
-        }else{
+        } else {
           HWC2_ALOGI("hwc_hotplug: %s connector %u type=%s type_id=%d send hotplug event to SF.",
                     cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                     conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
           hwc2_->HandleDisplayHotplug(display_id, cur_state);
-          spilt_display.SyncPowerMode();
+          split_display.SyncPowerMode();
         }
-      }else{
-      ret |= (int32_t)spilt_display.ClearDisplay();
+      } else {
+      ret |= (int32_t)split_display.ClearDisplay();
       ret |= (int32_t)drm_->ReleaseDpyRes(display_id);
       if(ret != 0){
         HWC2_ALOGE("hwc_hotplug: %s connector %u type=%s type_id=%d state is error, skip hotplug.",
                   cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                   conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
-      }else{
+      } else {
         HWC2_ALOGI("hwc_hotplug: %s connector %u type=%s type_id=%d send hotplug event to SF.",
                   cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                   conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
@@ -4459,7 +4436,7 @@ void DrmHwcTwo::DrmHotplugHandler::HandleEvent(uint64_t timestamp_us) {
         continue;
       }
       // 多屏拼接不需要重新注册屏幕
-      if(conn->isCropSpilt()){
+      if(conn->isCropSplit()){
         continue;
       }
       int display_id = conn->display();
@@ -4476,7 +4453,7 @@ void DrmHwcTwo::DrmHotplugHandler::HandleEvent(uint64_t timestamp_us) {
   if(event_type == DRM_HOTPLUG_UNPLUG_EVENT){
     for (auto &conn : drm_->connectors()) {
       // 多屏拼接不需要重新注册屏幕
-      if(conn->isCropSpilt()){
+      if(conn->isCropSplit()){
         continue;
       }
       ret = 0;
@@ -4494,7 +4471,7 @@ void DrmHwcTwo::DrmHotplugHandler::HandleEvent(uint64_t timestamp_us) {
             HWC2_ALOGE("hwc_hotplug: %s connector %u type=%s type_id=%d state is error, skip hotplug.",
                       cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                       conn->id(),drm_->connector_type_str(conn->type()), conn->type_id());
-          }else{
+          } else {
             HWC2_ALOGI("hwc_hotplug: %s connector %u type=%s type_id=%d send hotplug event to SF.",
                       cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
                       conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
@@ -4561,12 +4538,17 @@ void DrmHwcTwo::HookDevGetCapabilities(hwc2_device_t * /*dev*/,
                                        uint32_t *out_count,
                                        int32_t * out_capabilities) {
 
+#ifdef HAS_SIDEBAND
+  /* Only indicate sideband capabilities if we have video in */
   if(out_capabilities == NULL){
     *out_count = 1;
     return;
   }
 
   out_capabilities[0] = static_cast<int32_t>(HWC2::Capability::SidebandStream);
+#else
+  *out_count = 0;
+#endif
 }
 
 // static

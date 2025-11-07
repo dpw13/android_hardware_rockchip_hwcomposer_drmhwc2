@@ -109,14 +109,14 @@ int Vop3588::InitSvepSrEnv(){
   mSrEnv_.mSvepWhitelist_.clear();
   mSrEnv_.mSvepBlacklist_.clear();
 
-  const char* verison = "1.1.1";
-  ret = HwcSvepEnv->QueryStringAttribute( "Version", &verison);
+  const char* version = "1.1.1";
+  ret = HwcSvepEnv->QueryStringAttribute( "Version", &version);
   if(ret){
-    HWC2_ALOGW("Can't find %s verison info. ret=%d", xml_path, ret);
+    HWC2_ALOGW("Can't find %s version info. ret=%d", xml_path, ret);
     return -1;
   }
 
-  sscanf(verison, "%d.%d.%d", &mSrEnv_.mVersion.Major,
+  sscanf(version, "%d.%d.%d", &mSrEnv_.mVersion.Major,
                               &mSrEnv_.mVersion.Minor,
                               &mSrEnv_.mVersion.PatchLevel);
 
@@ -124,12 +124,12 @@ int Vop3588::InitSvepSrEnv(){
   tinyxml2::XMLElement* pWhitelist = HwcSvepEnv->FirstChildElement("Whitelist");
   if (!pWhitelist){
     HWC2_ALOGW("Can't %s:Whitelist fail. Maybe not set.", xml_path);
-  }else{
+  } else {
     int iLayerNameCnt = 0;
     tinyxml2::XMLElement* pWhiteKey = pWhitelist->FirstChildElement("WhiteKeywords");
     if (!pWhiteKey) {
       HWC2_ALOGW("index=%d failed to parse %s\n", iLayerNameCnt, "WhiteKeywords"); \
-    }else{
+    } else {
       while (pWhiteKey) {
         mSrEnv_.mSvepWhitelist_.emplace_back(pWhiteKey->GetText());
         HWC2_ALOGI("SR Whitelist[%d]=%s",
@@ -143,12 +143,12 @@ int Vop3588::InitSvepSrEnv(){
   tinyxml2::XMLElement* pBlacklist = HwcSvepEnv->FirstChildElement("Blacklist");
   if (!pBlacklist){
     HWC2_ALOGW("Can't %s:Blacklist fail. Maybe not set.", xml_path);
-  }else{
+  } else {
     int iLayerNameCnt = 0;
     tinyxml2::XMLElement* pBlackKey = pBlacklist->FirstChildElement("BlackKeywords");
     if (!pBlackKey) {
       HWC2_ALOGW("index=%d failed to parse %s\n", iLayerNameCnt, "BlackKeywords");
-    }else{
+    } else {
       while (pBlackKey) {
         mSrEnv_.mSvepBlacklist_.emplace_back(pBlackKey->GetText());
 
@@ -338,14 +338,14 @@ int Vop3588::InitSvepMemcEnv(){
   mMemcEnv_.mSvepWhitelist_.clear();
   mMemcEnv_.mSvepBlacklist_.clear();
 
-  const char* verison = "1.1.1";
-  ret = HwcSvepEnv->QueryStringAttribute( "Version", &verison);
+  const char* version = "1.1.1";
+  ret = HwcSvepEnv->QueryStringAttribute( "Version", &version);
   if(ret){
-    HWC2_ALOGW("Can't find %s verison info. ret=%d", xml_path, ret);
+    HWC2_ALOGW("Can't find %s version info. ret=%d", xml_path, ret);
     return -1;
   }
 
-  sscanf(verison, "%d.%d.%d", &mMemcEnv_.mVersion.Major,
+  sscanf(version, "%d.%d.%d", &mMemcEnv_.mVersion.Major,
                               &mMemcEnv_.mVersion.Minor,
                               &mMemcEnv_.mVersion.PatchLevel);
 
@@ -353,12 +353,12 @@ int Vop3588::InitSvepMemcEnv(){
   tinyxml2::XMLElement* pWhitelist = HwcSvepEnv->FirstChildElement("Whitelist");
   if (!pWhitelist){
     HWC2_ALOGW("Can't %s:Whitelist fail. Maybe not set.", xml_path);
-  }else{
+  } else {
     int iLayerNameCnt = 0;
     tinyxml2::XMLElement* pWhiteKey = pWhitelist->FirstChildElement("WhiteKeywords");
     if (!pWhiteKey) {
       HWC2_ALOGW("index=%d failed to parse %s\n", iLayerNameCnt, "WhiteKeywords"); \
-    }else{
+    } else {
       while (pWhiteKey) {
         mMemcEnv_.mSvepWhitelist_.emplace_back(pWhiteKey->GetText());
         HWC2_ALOGI("MEMC Whitelist[%d]=%s",
@@ -372,12 +372,12 @@ int Vop3588::InitSvepMemcEnv(){
   tinyxml2::XMLElement* pBlacklist = HwcSvepEnv->FirstChildElement("Blacklist");
   if (!pBlacklist){
     HWC2_ALOGW("Can't %s:Blacklist fail. Maybe not set.", xml_path);
-  }else{
+  } else {
     int iLayerNameCnt = 0;
     tinyxml2::XMLElement* pBlackKey = pBlacklist->FirstChildElement("BlackKeywords");
     if (!pBlackKey) {
       HWC2_ALOGW("index=%d failed to parse %s\n", iLayerNameCnt, "BlackKeywords");
-    }else{
+    } else {
       while (pBlackKey) {
         mMemcEnv_.mSvepBlacklist_.emplace_back(pBlackKey->GetText());
 
@@ -503,7 +503,7 @@ int Vop3588::TryHwcPolicy(
   int ret;
   // Get PlaneGroup
   if(plane_groups.size()==0){
-    ALOGE("%s,line=%d can't get plane_groups size=%zu",__FUNCTION__,__LINE__,plane_groups.size());
+    ALOGE("%s():%d can't get plane_groups size=%zu",__FUNCTION__,__LINE__,plane_groups.size());
     return -1;
   }
 
@@ -516,7 +516,7 @@ int Vop3588::TryHwcPolicy(
     ret = TrySvepPolicy(composition,layers,crtc,plane_groups);
     if(!ret){
       return 0;
-    }else{
+    } else {
       ALOGD_IF(LogLevel(DBG_DEBUG),"Match rga policy fail, try to match other policy.");
 
 #ifdef USE_LIBSR
@@ -1108,13 +1108,13 @@ int Vop3588::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                           // Format
                           if((*iter_plane)->is_support_format((*iter_layer)->uFourccFormat_,(*iter_layer)->bAfbcd_)){
                             bNeed = true;
-                          }else{
+                          } else {
                             // FB-Target 如果匹配失败，尝试反转AFBC压缩格式再匹配
                             if((*iter_layer)->bFbTarget_ &&
                                (hwc_get_int_property("vendor.gralloc.no_afbc_for_fb_target_layer","0") == 0) &&
                                (*iter_plane)->is_support_format((*iter_layer)->uFourccFormat_,!(*iter_layer)->bAfbcd_)){
                                 (*iter_layer)->bAfbcd_ = !(*iter_layer)->bAfbcd_;
-                            }else{
+                            } else {
                               ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support fourcc=0x%x afbcd = %d",(*iter_plane)->name(),(*iter_layer)->uFourccFormat_,(*iter_layer)->bAfbcd_);
                               continue;
                             }
@@ -1126,7 +1126,7 @@ int Vop3588::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                           if(b8kMode ? (*iter_plane)->is_support_input_8k(input_w,input_h) : \
                                        (*iter_plane)->is_support_input(input_w,input_h)){
                             bNeed = true;
-                          }else{
+                          } else {
                             ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support intput (%d,%d), max_input_range is (%d,%d)",
                                     (*iter_plane)->name(),input_w,input_h,(*iter_plane)->get_input_w_max(),(*iter_plane)->get_input_h_max());
                             continue;
@@ -1140,7 +1140,7 @@ int Vop3588::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                           if(b8kMode ? (*iter_plane)->is_support_output_8k(output_w,output_h) : \
                                        (*iter_plane)->is_support_output(output_w,output_h)){
                             bNeed = true;
-                          }else{
+                          } else {
                             ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support output (%d,%d), max_input_range is (%d,%d)",
                                     (*iter_plane)->name(),output_w,output_h,(*iter_plane)->get_output_w_max(),(*iter_plane)->get_output_h_max());
                             continue;
@@ -1173,7 +1173,7 @@ int Vop3588::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                                 (*iter_plane)->is_support_scale_8k((*iter_layer)->fHScaleMul_) &&
                                 (*iter_plane)->is_support_scale_8k((*iter_layer)->fVScaleMul_) ){
                               bNeed = true;
-                            }else{
+                            } else {
                               ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support bCenterScale(%d) factor(%f,%f)",
                                         (*iter_plane)->name(),
                                         bCenterScale,
@@ -1192,7 +1192,7 @@ int Vop3588::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                                   (*iter_layer)->fHScaleMul_ < 1.1 &&
                                   (*iter_layer)->fVScaleMul_ < 1.1))){
                               bNeed = true;
-                            }else{
+                            } else {
                               ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support bCenterScale(%d) factor(%f,%f)",
                                         (*iter_plane)->name(),
                                         bCenterScale,
@@ -1200,11 +1200,11 @@ int Vop3588::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                                         (*iter_layer)->fVScaleMul_);
                               continue;
                             }
-                          }else{
+                          } else {
                             if((*iter_plane)->is_support_scale((*iter_layer)->fHScaleMul_) &&
                                (*iter_plane)->is_support_scale((*iter_layer)->fVScaleMul_)){
                                 bNeed = true;
-                            }else{
+                            } else {
                               ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support scale factor(%f,%f)",
                                         (*iter_plane)->name(),
                                         (*iter_layer)->fHScaleMul_,
@@ -1286,7 +1286,7 @@ int Vop3588::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                                 continue;
                               }
                             }
-                          }else{
+                          } else {
                               ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support layer transform 0x%x, support 0x%x",
                                       (*iter_plane)->name(), (*iter_layer)->transform,(*iter_plane)->get_transform());
                               continue;
@@ -1316,7 +1316,7 @@ int Vop3588::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                                  ((*iter_layer)->transform & (DRM_MODE_ROTATE_90 | DRM_MODE_ROTATE_270)) != 0 ||
                                  b8kMode){
                                   ctx.state.bClu0TwoWinMode = false;
-                              }else{
+                              } else {
                                   ctx.state.bClu0TwoWinMode = true;
                               }
                           }else if((*iter_plane)->win_type() & PLANE_RK3588_CLUSTER1_WIN0){
@@ -1331,7 +1331,7 @@ int Vop3588::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                                  ((*iter_layer)->transform & (DRM_MODE_ROTATE_90 | DRM_MODE_ROTATE_270)) != 0 ||
                                  b8kMode){
                                   ctx.state.bClu1TwoWinMode = false;
-                              }else{
+                              } else {
                                   ctx.state.bClu1TwoWinMode = true;
                               }
                           }else if((*iter_plane)->win_type() & PLANE_RK3588_CLUSTER2_WIN0){
@@ -1346,7 +1346,7 @@ int Vop3588::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                                  ((*iter_layer)->transform & (DRM_MODE_ROTATE_90 | DRM_MODE_ROTATE_270)) != 0 ||
                                  b8kMode){
                                   ctx.state.bClu2TwoWinMode = false;
-                              }else{
+                              } else {
                                   ctx.state.bClu2TwoWinMode = true;
                               }
                           }else if((*iter_plane)->win_type() & PLANE_RK3588_CLUSTER3_WIN0){
@@ -1361,7 +1361,7 @@ int Vop3588::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                                  ((*iter_layer)->transform & (DRM_MODE_ROTATE_90 | DRM_MODE_ROTATE_270)) != 0 ||
                                  b8kMode){
                                   ctx.state.bClu3TwoWinMode = false;
-                              }else{
+                              } else {
                                   ctx.state.bClu3TwoWinMode = true;
                               }
                           }
@@ -1604,7 +1604,7 @@ int Vop3588::TryOverlayPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   std::vector<DrmHwcLayer*> tmp_layers;
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
@@ -1628,7 +1628,7 @@ int Vop3588::TryRgaOverlayPolicy(
     HWC2_ALOGD_IF_DEBUG("bRgaPolicyEnable=%d skip TryRgaOverlayPolicy", ctx.state.bRgaPolicyEnable);
     return -1;
   }
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   std::vector<DrmHwcLayer*> tmp_layers;
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
@@ -1701,7 +1701,7 @@ int Vop3588::TryRgaOverlayPolicy(
                                                            MALI_GRALLOC_USAGE_NO_AFBC |
                                                            RK_GRALLOC_USAGE_WITHIN_4G,
                                                            "RGA-SurfaceView");
-          }else{
+          } else {
             dst_buffer = rgaBufferQueue_->DequeueDrmBuffer(ctx.state.iDisplayWidth_,
                                                            ctx.state.iDisplayHeight_,
                                                            HAL_PIXEL_FORMAT_YCrCb_NV12,
@@ -1774,7 +1774,7 @@ int Vop3588::TryRgaOverlayPolicy(
                                                 - drmLayer->source_crop.left) / scale_max_rate,2);
             dst_rect.height = ALIGN_DOWN((int)(drmLayer->source_crop.bottom
                                                 - drmLayer->source_crop.top) / scale_max_rate,2);
-          }else{
+          } else {
             // Set dst rect info
             dst_rect.x = 0;
             dst_rect.y = 0;
@@ -1853,7 +1853,7 @@ int Vop3588::TryRgaOverlayPolicy(
           drmLayer->pRgaBuffer_ = dst_buffer;
           drmLayer->bUseRga_ = true;
           break;
-        }else{
+        } else {
           dst_buffer = rgaBufferQueue_->BackDrmBuffer();
 
           if(dst_buffer == NULL){
@@ -1893,11 +1893,11 @@ int Vop3588::TryRgaOverlayPolicy(
       }
   }
   if(rga_layer_ready){
-    ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d rga layer ready, to matchPlanes",__FUNCTION__,__LINE__);
+    ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d rga layer ready, to matchPlanes",__FUNCTION__,__LINE__);
     int ret = 0;
     if(ctx.request.iSkipCnt > 0){
       ret = TryMixSkipPolicy(composition,layers,crtc,plane_groups);
-    }else{
+    } else {
       ret = TryOverlayPolicy(composition,layers,crtc,plane_groups);
       if(ret){
         ret = TryMixVideoPolicy(composition,layers,crtc,plane_groups);
@@ -1929,7 +1929,7 @@ int Vop3588::TryRgaOverlayPolicy(
       }
       ResetLayerFromTmp(layers,tmp_layers);
       return ret;
-    }else{ // Match fail, skip rga policy
+    } else { // Match fail, skip rga policy
       HWC2_ALOGD_IF_DEBUG(" MatchPlanes fail! reset DrmHwcLayer.");
       for(auto &drmLayer : layers){
         if(drmLayer->bUseRga_){
@@ -1942,11 +1942,11 @@ int Vop3588::TryRgaOverlayPolicy(
       return -1;
     }
   }else if(use_laster_rga_layer){
-    ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d rga layer ready, to matchPlanes",__FUNCTION__,__LINE__);
+    ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d rga layer ready, to matchPlanes",__FUNCTION__,__LINE__);
     int ret = -1;
     if(ctx.request.iSkipCnt > 0){
       ret = TryMixSkipPolicy(composition,layers,crtc,plane_groups);
-    }else{
+    } else {
       ret = TryOverlayPolicy(composition,layers,crtc,plane_groups);
       if(ret){
         ret = TryMixVideoPolicy(composition,layers,crtc,plane_groups);
@@ -1976,7 +1976,7 @@ int Vop3588::TryGlesSidebandPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
   std::vector<DrmHwcLayer *> tmp_layers;
@@ -2028,7 +2028,7 @@ int Vop3588::TryAcceleratePolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
   std::vector<DrmHwcLayer *> tmp_layers;
@@ -2053,7 +2053,7 @@ int Vop3588::TryAcceleratePolicy(
     if(layers.size() == 2){
       // 若只有两个图层，则取第
       layer_indices.second = layer_indices.first;
-    }else{
+    } else {
       layer_indices.second = accelerate_index - 1;
     }
   }
@@ -2095,7 +2095,7 @@ int Vop3588::TryMixSidebandPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
   std::vector<DrmHwcLayer *> tmp_layers;
@@ -2138,14 +2138,14 @@ int Vop3588::TryMixSkipPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
 
   int iPlaneSize = plane_groups.size();
 
   if(iPlaneSize == 0){
-    ALOGE_IF(LogLevel(DBG_DEBUG), "%s:line=%d, iPlaneSize = %d, skip TryMixSkipPolicy",
+    ALOGE_IF(LogLevel(DBG_DEBUG), "%s():%d, iPlaneSize = %d, skip TryMixSkipPolicy",
               __FUNCTION__,__LINE__,iPlaneSize);
   }
 
@@ -2174,10 +2174,10 @@ int Vop3588::TryMixSkipPolicy(
 
   if(skip_layer_indices.first != -1){
     int skipCnt = skip_layer_indices.second - skip_layer_indices.first + 1;
-    ALOGE_IF(LogLevel(DBG_DEBUG), "%s:line=%d, skipCnt = %d, first = %d, second = %d",
+    ALOGE_IF(LogLevel(DBG_DEBUG), "%s():%d, skipCnt = %d, first = %d, second = %d",
               __FUNCTION__, __LINE__, skipCnt, skip_layer_indices.first, skip_layer_indices.second);
-  }else{
-    ALOGE_IF(LogLevel(DBG_DEBUG), "%s:line=%d, can't find any skip layer, first = %d, second = %d",
+  } else {
+    ALOGE_IF(LogLevel(DBG_DEBUG), "%s():%d, can't find any skip layer, first = %d, second = %d",
               __FUNCTION__,__LINE__,skip_layer_indices.first,skip_layer_indices.second);
     ResetLayerFromTmp(layers,tmp_layers);
     return -1;
@@ -2188,7 +2188,7 @@ int Vop3588::TryMixSkipPolicy(
   int ret = MatchPlanes(composition,layers,crtc,plane_groups);
   if(!ret){
     return ret;
-  }else{
+  } else {
     ResetLayerFromTmpExceptFB(layers,tmp_layers);
     int first = skip_layer_indices.first;
     int last = skip_layer_indices.second;
@@ -2198,10 +2198,10 @@ int Vop3588::TryMixSkipPolicy(
       OutputMatchLayer(first, last, layers, tmp_layers);
       ret = MatchPlanes(composition,layers,crtc,plane_groups);
       if(ret){
-        ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d fail match (%d,%d)",__FUNCTION__,__LINE__,first, last);
+        ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d fail match (%d,%d)",__FUNCTION__,__LINE__,first, last);
         ResetLayerFromTmpExceptFB(layers,tmp_layers);
         continue;
-      }else{
+      } else {
         return ret;
       }
     }
@@ -2213,10 +2213,10 @@ int Vop3588::TryMixSkipPolicy(
       OutputMatchLayer(first, last, layers, tmp_layers);
       ret = MatchPlanes(composition,layers,crtc,plane_groups);
       if(ret){
-        ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d fail match (%d,%d)",__FUNCTION__,__LINE__,first, last);
+        ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d fail match (%d,%d)",__FUNCTION__,__LINE__,first, last);
         ResetLayerFromTmpExceptFB(layers,tmp_layers);
         continue;
-      }else{
+      } else {
         return ret;
       }
     }
@@ -2229,7 +2229,7 @@ int Vop3588::TrySvepPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
 
   DrmDevice *drm = crtc->getDrmDevice();
   DrmConnector *conn = drm->GetConnectorForDisplay(crtc->display());
@@ -2246,7 +2246,7 @@ int Vop3588::TrySvepPolicy(
     ret = TrySrPolicy(composition, layers, crtc, plane_groups);
     if(ret){
       HWC2_ALOGD_IF_DEBUG("TrySrPolicy match fail.");
-    }else{
+    } else {
       HWC2_ALOGD_IF_DEBUG("TrySrPolicy match success.");
 #ifdef USE_LIBSVEP_MEMC
       ClearMemcJob();
@@ -2262,7 +2262,7 @@ int Vop3588::TrySvepPolicy(
     if(ret){
       HWC2_ALOGD_IF_DEBUG("TrySrPolicy match fail.");
       ClearMemcJob();
-    }else{
+    } else {
       HWC2_ALOGD_IF_DEBUG("TryMemcPolicy match success.");
       return ret;
     }
@@ -2283,7 +2283,7 @@ bool Vop3588::TrySvepOverlay(){
 int Vop3588::TrySrPolicy(std::vector<DrmCompositionPlane> *composition,
                       std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
                       std::vector<PlaneGroup *> &plane_groups){
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   std::vector<DrmHwcLayer*> tmp_layers;
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
@@ -2315,7 +2315,7 @@ int Vop3588::TrySrPolicy(std::vector<DrmCompositionPlane> *composition,
         HWC2_ALOGD_IF_DEBUG("Sr Init fail, plase check License.\n");
         return -1;
     }
-  }else{
+  } else {
     bSrReady_ = true;
   }
 
@@ -2347,14 +2347,14 @@ int Vop3588::TrySrPolicy(std::vector<DrmCompositionPlane> *composition,
   for(auto &drmLayer : layers){
     if(SvepSrAllowedByLocalPolicy(drmLayer) &&
        SvepSrAllowedByBlacklist(drmLayer)){
-        ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+        ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
         // 部分参数变化后需要强制更新
         if(last_sr_mode != sr_mode ||
            last_buffer_id != drmLayer->uBufferId_  ||
            last_enhancement_rate != enhancement_rate ||
            last_contrast_mode != contrast_mode ||
            last_contrast_offset != contrast_offset){
-          ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+          ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
 
           // 2. 设置SR强度
           SrError error = svep_sr_->SetEnhancementRate(enhancement_rate);
@@ -2477,7 +2477,7 @@ int Vop3588::TrySrPolicy(std::vector<DrmCompositionPlane> *composition,
           const wchar_t* osd_str = SR_OSD_VIDEO_STR;
           if(diable_osd_mode > 0){
             osd_mode = SR_OSD_DISABLE;
-          }else{
+          } else {
             if(osd_oneline_mode > 0){
               // 视频播放SR若干帧后，采用oneline OSD模式
               if(mLastMode_ != sr_mde){
@@ -2494,7 +2494,7 @@ int Vop3588::TrySrPolicy(std::vector<DrmCompositionPlane> *composition,
                 if((current_time - mSrBeginTimeMs_) > osd_oneline_wait_second * 1000){
                   mEnableOnelineMode_ = true;
                 }
-              }else{
+              } else {
                 osd_mode = SR_OSD_ENABLE_VIDEO_ONELINE;
                 osd_str = SR_OSD_VIDEO_ONELINE_STR;
               }
@@ -2553,7 +2553,7 @@ int Vop3588::TrySrPolicy(std::vector<DrmCompositionPlane> *composition,
           drmLayer->bUseSr_ = true;
           drmLayer->iBestPlaneType = PLANE_RK3588_ALL_ESMART_MASK;
           break;
-        }else{
+        } else {
           std::shared_ptr<DrmBuffer> output_buffer = bufferQueue_->BackDrmBuffer();
           if(output_buffer == NULL){
             HWC2_ALOGD_IF_DEBUG("DequeueDrmBuffer fail!, skip this policy.");
@@ -2597,11 +2597,11 @@ int Vop3588::TrySrPolicy(std::vector<DrmCompositionPlane> *composition,
       }
   }
   if(rga_layer_ready){
-    ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d rga layer ready, to matchPlanes",__FUNCTION__,__LINE__);
+    ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d rga layer ready, to matchPlanes",__FUNCTION__,__LINE__);
     int ret = 0;
     if(ctx.request.iSkipCnt > 0){
       ret = TryMixSkipPolicy(composition,layers,crtc,plane_groups);
-    }else{
+    } else {
       ret = TryOverlayPolicy(composition,layers,crtc,plane_groups);
       if(ret){
         ret = TryMixVideoPolicy(composition,layers,crtc,plane_groups);
@@ -2619,7 +2619,7 @@ int Vop3588::TrySrPolicy(std::vector<DrmCompositionPlane> *composition,
             drmLayer->ResetInfoFromStore();
             bufferQueue_->QueueBuffer(dst_buffer);
             return -1;
-          }else{
+          } else {
             last_buffer_id = drmLayer->storeLayerInfo_.uBufferId_;
             last_sr_mode = sr_mode;
             last_contrast_mode = contrast_mode;
@@ -2635,7 +2635,7 @@ int Vop3588::TrySrPolicy(std::vector<DrmCompositionPlane> *composition,
       }
       ResetLayerFromTmp(layers,tmp_layers);
       return ret;
-    }else{ // Match fail, skip rga policy
+    } else { // Match fail, skip rga policy
       HWC2_ALOGD_IF_DEBUG(" MatchPlanes fail! reset DrmHwcLayer.");
       for(auto &drmLayer : layers){
         if(drmLayer->bUseSr_){
@@ -2648,11 +2648,11 @@ int Vop3588::TrySrPolicy(std::vector<DrmCompositionPlane> *composition,
       return -1;
     }
   }else if(use_laster_rga_layer){
-    ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d SR layer ready, to matchPlanes",__FUNCTION__,__LINE__);
+    ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d SR layer ready, to matchPlanes",__FUNCTION__,__LINE__);
     int ret = -1;
     if(ctx.request.iSkipCnt > 0){
       ret = TryMixSkipPolicy(composition,layers,crtc,plane_groups);
-    }else{
+    } else {
       ret = TryOverlayPolicy(composition,layers,crtc,plane_groups);
       if(ret){
         ret = TryMixVideoPolicy(composition,layers,crtc,plane_groups);
@@ -2661,7 +2661,7 @@ int Vop3588::TrySrPolicy(std::vector<DrmCompositionPlane> *composition,
     if(!ret){ // Match sucess, to call im2d interface
       HWC2_ALOGD_IF_DEBUG("Use last SR layer.");
       return ret;
-    }else{
+    } else {
       for(auto &drmLayer : layers){
         if(drmLayer->bUseSr_){
           last_buffer_id = drmLayer->storeLayerInfo_.uBufferId_;
@@ -2708,7 +2708,7 @@ int Vop3588::TryMemcPolicy(std::vector<DrmCompositionPlane> *composition,
                            std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
                            std::vector<PlaneGroup *> &plane_groups){
 
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   std::vector<DrmHwcLayer*> tmp_layers;
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
@@ -2736,7 +2736,7 @@ int Vop3588::TryMemcPolicy(std::vector<DrmCompositionPlane> *composition,
     if(svep_memc_->Init(MEMC_VERSION, true)){
       HWC2_ALOGD_IF_DEBUG("Memc init failed.");
       return -1;
-    }else{
+    } else {
       bMemcReady_ = true;
     }
   }
@@ -2764,7 +2764,7 @@ int Vop3588::TryMemcPolicy(std::vector<DrmCompositionPlane> *composition,
   for(auto &drmLayer : layers){
     if(SvepMemcAllowedByLocalPolicy(drmLayer) &&
        SvepMemcAllowedByBlacklist(drmLayer)){
-        ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+        ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
         if(last_buffer_id != drmLayer->uBufferId_ ||
            last_memc_mode != memc_mode){
            last_memc_mode = memc_mode;
@@ -2862,7 +2862,7 @@ int Vop3588::TryMemcPolicy(std::vector<DrmCompositionPlane> *composition,
           memc_layer_ready = true;
           drmLayer->bUseMemc_ = true;
           break;
-        }else{
+        } else {
           // set src info
           memcSrcInfo.mBufferInfo_.iFd_     = drmLayer->iFd_;
           memcSrcInfo.mBufferInfo_.iWidth_  = drmLayer->iWidth_;
@@ -2967,11 +2967,11 @@ int Vop3588::TryMemcPolicy(std::vector<DrmCompositionPlane> *composition,
   }
 
   if(memc_layer_ready || use_laster_memc_layer){
-    ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d memc layer ready, to matchPlanes",__FUNCTION__,__LINE__);
+    ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d memc layer ready, to matchPlanes",__FUNCTION__,__LINE__);
     int ret = 0;
     if(ctx.request.iSkipCnt > 0){
       ret = TryMixSkipPolicy(composition,layers,crtc,plane_groups);
-    }else{
+    } else {
       ret = TryOverlayPolicy(composition,layers,crtc,plane_groups);
       if(ret){
         ret = TryMixVideoPolicy(composition,layers,crtc,plane_groups);
@@ -2999,13 +2999,13 @@ int Vop3588::TryMemcPolicy(std::vector<DrmCompositionPlane> *composition,
                 if((current_time - mMemcBeginTimeMs_) > osd_oneline_wait_second * 1000){
                   mMemcEnableOnelineMode_ = true;
                 }
-              }else{
+              } else {
                 osd_mode = MEMC_OSD_ENABLE_VIDEO_ONELINE;
                 osd_str = MEMC_OSD_VIDEO_ONELINE_STR;
               }
             }
             svep_memc_->SetOsdMode(osd_mode, osd_str);
-          }else{
+          } else {
             svep_memc_->SetOsdMode(MEMC_OSD_DISABLE, NULL);
           }
           svep_memc_->SetContrastMode(enableMemcComparation);
@@ -3030,7 +3030,7 @@ int Vop3588::TryMemcPolicy(std::vector<DrmCompositionPlane> *composition,
       }
       ResetLayerFromTmp(layers,tmp_layers);
       return ret;
-    }else{ // Match fail, skip rga policy
+    } else { // Match fail, skip rga policy
       HWC2_ALOGD_IF_DEBUG("MatchPlanes fail! reset DrmHwcLayer.");
       for(auto &drmLayer : layers){
         if(drmLayer->bUseMemc_){
@@ -3064,7 +3064,7 @@ int Vop3588::TryMixVideoPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
   std::vector<DrmHwcLayer *> tmp_layers;
@@ -3116,7 +3116,7 @@ int Vop3588::TryMixUpPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
   std::vector<DrmHwcLayer *> tmp_layers;
@@ -3133,7 +3133,7 @@ int Vop3588::TryMixUpPolicy(
   }
 
   if(iPlaneSize == 0){
-    ALOGE_IF(LogLevel(DBG_DEBUG), "%s:line=%d, iPlaneSize = %d, skip TryMixSkipPolicy",
+    ALOGE_IF(LogLevel(DBG_DEBUG), "%s():%d, iPlaneSize = %d, skip TryMixSkipPolicy",
               __FUNCTION__,__LINE__,iPlaneSize);
   }
 
@@ -3181,7 +3181,7 @@ int Vop3588::TryMixDownPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
   std::vector<DrmHwcLayer *> tmp_layers;
@@ -3199,7 +3199,7 @@ int Vop3588::TryMixDownPolicy(
   if(!ret){
     return ret;
 
-  }else{
+  } else {
     ResetLayerFromTmpExceptFB(layers,tmp_layers);
     for(int i = 1; i < layers.size(); i++){
       layer_indices.first = 0;
@@ -3223,7 +3223,7 @@ int Vop3588::TryMixPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   int ret;
 
   if(ctx.state.setHwcPolicy.count(HWC_SIDEBAND_LOPICY)){
@@ -3279,7 +3279,7 @@ int Vop3588::TryGLESPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   std::vector<DrmHwcLayer*> fb_target;
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
@@ -3300,19 +3300,19 @@ int Vop3588::TryGLESPolicy(
       if((fb_layer->fHScaleMul_ > 4.0 || fb_layer->fHScaleMul_ < 0.25) ||
          (fb_layer->fVScaleMul_ > 4.0 || fb_layer->fVScaleMul_ < 0.25) ){
         ctx.state.bDisableFBAfbcd = true;
-        ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d FB-target over max scale factor,"
+        ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d FB-target over max scale factor,"
               " FB-target must disable AFBC(%d).",
              __FUNCTION__,__LINE__,ctx.state.bDisableFBAfbcd);
       }
       if(ctx.state.bDisableFBAfbcd){
         fb_layer->bAfbcd_ = false;
-      }else{
+      } else {
         fb_layer->bAfbcd_ = true;
-        ALOGD_IF(LogLevel(DBG_DEBUG),"%s,line=%d Has Cluster Plane, FB enables AFBC",__FUNCTION__,__LINE__);
+        ALOGD_IF(LogLevel(DBG_DEBUG),"%s():%d Has Cluster Plane, FB enables AFBC",__FUNCTION__,__LINE__);
       }
-    }else{
+    } else {
         fb_layer->bAfbcd_ = false;
-        ALOGD_IF(LogLevel(DBG_DEBUG),"%s,line=%d Has Cluster Plane, FB enables AFBC",__FUNCTION__,__LINE__);
+        ALOGD_IF(LogLevel(DBG_DEBUG),"%s():%d Has Cluster Plane, FB enables AFBC",__FUNCTION__,__LINE__);
     }
   }
 
@@ -3349,7 +3349,7 @@ void Vop3588::UpdateResevedPlane(DrmCrtc *crtc){
               HWC2_ALOGI("Reserved DrmPlane %s , win_type = 0x%x",
                   reserved_plane_name,reserved_plane_win_type);
               break;
-            }else{
+            } else {
               plane_group->bReserved = false;
             }
           }
@@ -3467,13 +3467,13 @@ bool Vop3588::CheckGLESLayer(DrmHwcLayer *layer){
     if(layer->bSidebandStreamLayer_){
       HWC2_ALOGD_IF_DEBUG("[%s]:sideband layer->dataspace= 0x%" PRIx32 " is BT709-Full, force cvt BT709-Limit",
               layer->sLayerName_.c_str(), layer->eDataSpace_);
-      if(gIsDrmVerison6_1()){
+      if(gIsDrmVersion6_1()){
         layer->uColorSpace.colorspace_kernel_6_1_.color_encoding_ = DRM_COLOR_YCBCR_BT709;
         layer->uColorSpace.colorspace_kernel_6_1_.color_range_ = DRM_COLOR_YCBCR_LIMITED_RANGE;
-      }else{
+      } else {
         layer->uColorSpace.colorspace_kernel_510_ = V4L2_COLORSPACE_REC709;
       }
-    }else{
+    } else {
       HWC2_ALOGD_IF_DEBUG("[%s]:layer->dataspace= 0x%" PRIx32 " is BT709-Full, vop npsupport input.",
               layer->sLayerName_.c_str(), layer->eDataSpace_);
       return true;
@@ -3489,7 +3489,7 @@ bool Vop3588::CheckGLESLayer(DrmHwcLayer *layer){
     case HWC2::Composition::Client:
       if(layer->bYuv_ && layer->sf_handle != NULL){
         return false;
-      }else{
+      } else {
         HWC2_ALOGD_IF_DEBUG("[%s]：sf_composition =0x%x not support overlay.",
               layer->sLayerName_.c_str(),layer->sf_composition);
         return true;
@@ -3524,7 +3524,7 @@ void Vop3588::InitRequestContext(std::vector<DrmHwcLayer*> &layers){
   for(auto &layer : layers){
     if(CheckGLESLayer(layer)){
       layer->bGlesCompose_ = true;
-    }else{
+    } else {
       layer->bGlesCompose_ = false;
     }
 
@@ -3564,7 +3564,7 @@ void Vop3588::InitRequestContext(std::vector<DrmHwcLayer*> &layers){
       if(layer->bHdr_)
         ctx.request.iAfbcdHdrCnt++;
 
-    }else{
+    } else {
 
       ctx.request.iCnt++;
 
@@ -3627,7 +3627,7 @@ void Vop3588::InitSupportContext(
         if(p->get_hdr2sdr())
           ctx.support.iAfbcdHdrCnt++;
 
-      }else{
+      } else {
 
         ctx.support.iCnt++;
 
@@ -3698,7 +3698,7 @@ void Vop3588::InitStateContext(
             layer->bAfbcd_ = 0;
         }
       }
-    }else{
+    } else {
       for(auto &plane_group : plane_groups){
         for(auto &p : plane_group->planes){
           plane_group->bReserved = false;
@@ -3713,13 +3713,13 @@ void Vop3588::InitStateContext(
     if(layer->bFbTarget_){
       if(ctx.support.iAfbcdCnt == 0){
         ctx.state.bDisableFBAfbcd = true;
-        ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d No Cluster must to overlay Video, FB-target must disable AFBC(%d).",
+        ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d No Cluster must to overlay Video, FB-target must disable AFBC(%d).",
             __FUNCTION__,__LINE__,ctx.state.bDisableFBAfbcd);
       }
 
       if(ctx.request.iAfcbdLargeYuvCnt > 0 && ctx.support.iAfbcdYuvCnt <= 2){
         ctx.state.bDisableFBAfbcd = true;
-        ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d All Cluster must to overlay Video, FB-target must disable AFBC(%d).",
+        ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d All Cluster must to overlay Video, FB-target must disable AFBC(%d).",
             __FUNCTION__,__LINE__,ctx.state.bDisableFBAfbcd);
       }
 
@@ -3727,7 +3727,7 @@ void Vop3588::InitStateContext(
       if((layer->fHScaleMul_ > 4.0 || layer->fHScaleMul_ < 0.25) ||
          (layer->fVScaleMul_ > 4.0 || layer->fVScaleMul_ < 0.25) ){
         ctx.state.bDisableFBAfbcd = true;
-        ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d FB-target over max scale factor, FB-target must disable AFBC(%d).",
+        ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d FB-target over max scale factor, FB-target must disable AFBC(%d).",
              __FUNCTION__,__LINE__,ctx.state.bDisableFBAfbcd);
       }
 
@@ -3801,7 +3801,7 @@ int Vop3588::InitContext(
   }
 
   ALOGD_IF(LogLevel(DBG_DEBUG),"request:afbcd=%d,scale=%d,yuv=%d,rotate=%d,hdr=%d,skip=%d\n"
-          "support:afbcd=%d,scale=%d,yuv=%d,rotate=%d,hdr=%d, %s,line=%d,",
+          "support:afbcd=%d,scale=%d,yuv=%d,rotate=%d,hdr=%d, %s():%d,",
           ctx.request.iAfbcdCnt,ctx.request.iScaleCnt,ctx.request.iYuvCnt,
           ctx.request.iRotateCnt,ctx.request.iHdrCnt,ctx.request.iSkipCnt,
           ctx.support.iAfbcdCnt,ctx.support.iScaleCnt,ctx.support.iYuvCnt,

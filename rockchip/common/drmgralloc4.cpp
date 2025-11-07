@@ -60,7 +60,7 @@
 
 #include <drm_fourcc.h>
 
-#include "rockchip/drmgralloc4.h"
+#include "rockchip/drmgralloc.h"
 
 #include <android/hardware/graphics/mapper/4.0/IMapper.h>
 #include <gralloctypes/Gralloc4.h>
@@ -291,7 +291,7 @@ uint32_t FourccConvertToHalFormat(uint32_t fourcc, uint64_t modifier){
     case DRM_FORMAT_NV12:
       if(afbc){
         return HAL_PIXEL_FORMAT_YUV420_8BIT_I;
-      }else{
+      } else {
         return HAL_PIXEL_FORMAT_YCrCb_NV12;
       }
     case DRM_FORMAT_NV15:
@@ -301,7 +301,7 @@ uint32_t FourccConvertToHalFormat(uint32_t fourcc, uint64_t modifier){
       // 2.0.0 = Kernel 4.19 Vop driver 不支持 NV15格式
       if(afbc){
         return HAL_PIXEL_FORMAT_YUV420_10BIT_I;
-      }else{
+      } else {
         return HAL_PIXEL_FORMAT_YCrCb_NV12_10;
       }
     // From hardware/rockchip/libgralloc/gralloc_drm_rockchip.cpp rk_drm_gralloc_select_format()
@@ -321,17 +321,17 @@ uint32_t FourccConvertToHalFormat(uint32_t fourcc, uint64_t modifier){
 uint32_t convertToNV12(uint32_t origin_fourcc){
     switch(origin_fourcc){
       case DRM_FORMAT_YUV420_10BIT:
-        ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s,line=%d ,vop driver workround: fourcc %c%c%c%c => %c%c%c%c",__FUNCTION__,__LINE__,
+        ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: fourcc %c%c%c%c => %c%c%c%c",__FUNCTION__,__LINE__,
                  origin_fourcc, origin_fourcc >> 8, origin_fourcc >> 16, origin_fourcc >> 24,
                  DRM_FORMAT_NV12_10, DRM_FORMAT_NV12_10 >> 8, DRM_FORMAT_NV12_10 >> 16, DRM_FORMAT_NV12_10 >> 24);
         return DRM_FORMAT_NV12_10;
       case DRM_FORMAT_YUV420_8BIT:
-        ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s,line=%d ,vop driver workround: fourcc %c%c%c%c => %c%c%c%c",__FUNCTION__,__LINE__,
+        ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: fourcc %c%c%c%c => %c%c%c%c",__FUNCTION__,__LINE__,
                  origin_fourcc, origin_fourcc >> 8, origin_fourcc >> 16, origin_fourcc >> 24,
                  DRM_FORMAT_NV12, DRM_FORMAT_NV12 >> 8, DRM_FORMAT_NV12 >> 16, DRM_FORMAT_NV12 >> 24);
         return DRM_FORMAT_NV12;
       case DRM_FORMAT_YUYV:
-        ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s,line=%d ,vop driver workround: fourcc %c%c%c%c => %c%c%c%c",__FUNCTION__,__LINE__,
+        ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: fourcc %c%c%c%c => %c%c%c%c",__FUNCTION__,__LINE__,
                  origin_fourcc, origin_fourcc >> 8, origin_fourcc >> 16, origin_fourcc >> 24,
                  DRM_FORMAT_NV16, DRM_FORMAT_NV16 >> 8, DRM_FORMAT_NV16 >> 16, DRM_FORMAT_NV16 >> 24);
         return DRM_FORMAT_NV16;
@@ -566,18 +566,18 @@ int get_byte_stride_workround(buffer_handle_t handle, int* byte_stride)
         // 2.0.0 = Kernel 4.19
         if(DrmVersion == 3 || DrmVersion == 4){
             *byte_stride = (layouts[0].strideInBytes);
-        }else{
+        } else {
             if(format_requested == HAL_PIXEL_FORMAT_YUV420_8BIT_I
                 || format_requested == HAL_PIXEL_FORMAT_YUV420_10BIT_I
                 || format_requested == HAL_PIXEL_FORMAT_Y210){
-                ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s,line=%d ,vop driver workround: byte stride %" PRIi64 " => %" PRIi64,
+                ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %" PRIi64 " => %" PRIi64,
                           __FUNCTION__,__LINE__,(layouts[0].strideInBytes),(layouts[0].strideInBytes) * 2 / 3);
                 *byte_stride = (layouts[0].strideInBytes) * 2 / 3;
             }else if(format_requested == HAL_PIXEL_FORMAT_YCBCR_422_I){
-                ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s,line=%d ,vop driver workround: byte stride %" PRIi64 " => %" PRIi64,
+                ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %" PRIi64 " => %" PRIi64,
                           __FUNCTION__,__LINE__,(layouts[0].strideInBytes),(layouts[0].strideInBytes) / 2);
                 *byte_stride = (layouts[0].strideInBytes) / 2;
-            }else{
+            } else {
                 *byte_stride = (layouts[0].strideInBytes);
             }
         }
@@ -709,7 +709,7 @@ int get_format_requested(buffer_handle_t handle, int* format_requested)
       *format_requested = (hal_format > 0 ? hal_format : (int)format);
       ALOGW_IF(LogLevel(android::DBG_DEBUG), "HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED ConvertFormat : drm_fourcc=%c%c%c%c => hal format=%d ",
                          modifier, modifier >> 8, modifier >> 16, modifier >> 24, *format_requested);
-    }else{
+    } else {
       *format_requested = (int)format;
     }
 

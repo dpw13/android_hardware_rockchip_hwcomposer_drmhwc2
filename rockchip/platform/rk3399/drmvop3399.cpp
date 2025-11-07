@@ -71,7 +71,7 @@ int Vop3399::TryHwcPolicy(
   int ret;
   // Get PlaneGroup
   if(plane_groups.size() == 0){
-    ALOGE("%s,line=%d can't get plane_groups size=%zu",__FUNCTION__,__LINE__,plane_groups.size());
+    ALOGE("%s():%d can't get plane_groups size=%zu",__FUNCTION__,__LINE__,plane_groups.size());
     return -1;
   }
 
@@ -491,7 +491,7 @@ int Vop3399::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                           // Format
                           if((*iter_plane)->is_support_format((*iter_layer)->uFourccFormat_,(*iter_layer)->bAfbcd_)){
                             bNeed = true;
-                          }else{
+                          } else {
                             ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support fourcc=0x%x afbcd = %d",(*iter_plane)->name(),(*iter_layer)->uFourccFormat_,(*iter_layer)->bAfbcd_);
                             continue;
                           }
@@ -501,7 +501,7 @@ int Vop3399::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
                           int input_h = (int)((*iter_layer)->source_crop.bottom - (*iter_layer)->source_crop.top);
                           if((*iter_plane)->is_support_input(input_w,input_h)){
                             bNeed = true;
-                          }else{
+                          } else {
                             ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support intput (%d,%d), max_input_range is (%d,%d)",
                                     (*iter_plane)->name(),input_w,input_h,(*iter_plane)->get_input_w_max(),(*iter_plane)->get_input_h_max());
                             continue;
@@ -514,7 +514,7 @@ int Vop3399::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
 
                           if((*iter_plane)->is_support_output(output_w,output_h)){
                             bNeed = true;
-                          }else{
+                          } else {
                             ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support output (%d,%d), max_input_range is (%d,%d)",
                                     (*iter_plane)->name(),output_w,output_h,(*iter_plane)->get_output_w_max(),(*iter_plane)->get_output_h_max());
                             continue;
@@ -566,7 +566,7 @@ int Vop3399::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
 
                           // Only YUV use Cluster rotate
                           if((*iter_plane)->is_support_transform((*iter_layer)->transform)){
-                          }else{
+                          } else {
                               ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support layer transform 0x%x, support 0x%x",
                                       (*iter_plane)->name(), (*iter_layer)->transform,(*iter_plane)->get_transform());
                               continue;
@@ -581,7 +581,7 @@ int Vop3399::MatchPlane(std::vector<DrmCompositionPlane> *composition_planes,
 
                             if((*iter_plane)->is_support_output(output_w,output_h)){
                               bNeed = true;
-                            }else{
+                            } else {
                               ALOGD_IF(LogLevel(DBG_DEBUG),"CommitMirror %s cann't support output (%d,%d), max_input_range is (%d,%d)",
                                       (*iter_plane)->name(),output_w,output_h,(*iter_plane)->get_output_w_max(),(*iter_plane)->get_output_h_max());
                               continue;
@@ -691,7 +691,7 @@ int Vop3399::MatchPlaneMirror(std::vector<DrmCompositionPlane> *composition_plan
                           // Format
                           if((*iter_plane)->is_support_format((*iter_layer)->uFourccFormat_,(*iter_layer)->bAfbcd_)){
                             bNeed = true;
-                          }else{
+                          } else {
                             ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support fourcc=0x%x afbcd = %d",(*iter_plane)->name(),(*iter_layer)->uFourccFormat_,(*iter_layer)->bAfbcd_);
                             continue;
                           }
@@ -701,7 +701,7 @@ int Vop3399::MatchPlaneMirror(std::vector<DrmCompositionPlane> *composition_plan
                           int input_h = (int)((*iter_layer)->source_crop.bottom - (*iter_layer)->source_crop.top);
                           if((*iter_plane)->is_support_input(input_w,input_h)){
                             bNeed = true;
-                          }else{
+                          } else {
                             ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support intput (%d,%d), max_input_range is (%d,%d)",
                                     (*iter_plane)->name(),input_w,input_h,(*iter_plane)->get_input_w_max(),(*iter_plane)->get_input_h_max());
                             continue;
@@ -714,7 +714,7 @@ int Vop3399::MatchPlaneMirror(std::vector<DrmCompositionPlane> *composition_plan
 
                           if((*iter_plane)->is_support_output(output_w,output_h)){
                             bNeed = true;
-                          }else{
+                          } else {
                             ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support output (%d,%d), max_input_range is (%d,%d)",
                                     (*iter_plane)->name(),output_w,output_h,(*iter_plane)->get_output_w_max(),(*iter_plane)->get_output_h_max());
                             continue;
@@ -767,7 +767,7 @@ int Vop3399::MatchPlaneMirror(std::vector<DrmCompositionPlane> *composition_plan
 
                           // Only YUV use Cluster rotate
                           if((*iter_plane)->is_support_transform((*iter_layer)->transform)){
-                          }else{
+                          } else {
                               ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support layer transform 0x%x, support 0x%x",
                                       (*iter_plane)->name(), (*iter_layer)->transform,(*iter_plane)->get_transform());
                               continue;
@@ -781,7 +781,7 @@ int Vop3399::MatchPlaneMirror(std::vector<DrmCompositionPlane> *composition_plan
 
                               if((*iter_plane)->is_support_output(output_w,output_h)){
                                 bNeed = true;
-                              }else{
+                              } else {
                                 ALOGD_IF(LogLevel(DBG_DEBUG),"%s cann't support output (%d,%d), max_input_range is (%d,%d)",
                                         (*iter_plane)->name(),output_w,output_h,(*iter_plane)->get_output_w_max(),(*iter_plane)->get_output_h_max());
                                 continue;
@@ -1061,7 +1061,7 @@ int Vop3399::TryOverlayPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   std::vector<DrmHwcLayer*> tmp_layers;
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
@@ -1080,7 +1080,7 @@ int Vop3399::TryMixSkipPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
 
@@ -1089,7 +1089,7 @@ int Vop3399::TryMixSkipPolicy(
   int iPlaneSize = plane_groups.size();
 
   if(iPlaneSize == 0){
-    ALOGE_IF(LogLevel(DBG_DEBUG), "%s:line=%d, iPlaneSize = %d, skip TryMixSkipPolicy",
+    ALOGE_IF(LogLevel(DBG_DEBUG), "%s():%d, iPlaneSize = %d, skip TryMixSkipPolicy",
               __FUNCTION__,__LINE__,iPlaneSize);
   }
 
@@ -1118,8 +1118,8 @@ int Vop3399::TryMixSkipPolicy(
 
   if(skip_layer_indices.first != -1){
     skipCnt = skip_layer_indices.second - skip_layer_indices.first + 1;
-  }else{
-    ALOGE_IF(LogLevel(DBG_DEBUG), "%s:line=%d, can't find any skip layer, first = %d, second = %d",
+  } else {
+    ALOGE_IF(LogLevel(DBG_DEBUG), "%s():%d, can't find any skip layer, first = %d, second = %d",
               __FUNCTION__,__LINE__,skip_layer_indices.first,skip_layer_indices.second);
     return -1;
   }
@@ -1139,23 +1139,23 @@ int Vop3399::TryMixSkipPolicy(
           skip_layer_indices.second = layers.size()-1;
           skipCnt = skip_layer_indices.second - skip_layer_indices.first + 1;
           if(((int)layers.size() - skipCnt + 1) > iPlaneSize){
-            ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d fail match (%d,%d)",__FUNCTION__,__LINE__,skip_layer_indices.first, tmp_index);
+            ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d fail match (%d,%d)",__FUNCTION__,__LINE__,skip_layer_indices.first, tmp_index);
             ResetLayerFromTmp(layers,tmp_layers);
             return -1;
           }
         }
-      }else{
+      } else {
         if(skip_layer_indices.second != (int)layers.size()-1){
           //try increase second skip index to last index-1.
           skip_layer_indices.second = layers.size()-2;
           skipCnt = skip_layer_indices.second + 1;
           if(((int)layers.size() - skipCnt + 1) > iPlaneSize){
-              ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d fail match (%d,%d)",__FUNCTION__,__LINE__,skip_layer_indices.first, tmp_index);
+              ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d fail match (%d,%d)",__FUNCTION__,__LINE__,skip_layer_indices.first, tmp_index);
               ResetLayerFromTmp(layers,tmp_layers);
               return -1;
           }
-        }else{
-          ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d fail match (%d,%d)",__FUNCTION__,__LINE__,skip_layer_indices.first, tmp_index);
+        } else {
+          ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d fail match (%d,%d)",__FUNCTION__,__LINE__,skip_layer_indices.first, tmp_index);
           ResetLayerFromTmp(layers,tmp_layers);
           return -1;
         }
@@ -1174,7 +1174,7 @@ int Vop3399::TryMixSkipPolicy(
         OutputMatchLayer(first, last, layers, tmp_layers);
         ret = MatchPlanes(composition,layers,crtc,plane_groups);
         if(ret){
-          ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d fail match (%d,%d)",__FUNCTION__,__LINE__,first, last);
+          ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d fail match (%d,%d)",__FUNCTION__,__LINE__,first, last);
           ResetLayerFromTmpExceptFB(layers,tmp_layers);
           continue;
         }else
@@ -1186,7 +1186,7 @@ int Vop3399::TryMixSkipPolicy(
         OutputMatchLayer(first, last, layers, tmp_layers);
         ret = MatchPlanes(composition,layers,crtc,plane_groups);
         if(ret){
-          ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d fail match (%d,%d)",__FUNCTION__,__LINE__,first, last);
+          ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d fail match (%d,%d)",__FUNCTION__,__LINE__,first, last);
           ResetLayerFromTmpExceptFB(layers,tmp_layers);
           continue;
         }else
@@ -1212,7 +1212,7 @@ int Vop3399::TryMixVideoPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
   std::vector<DrmHwcLayer *> tmp_layers;
@@ -1264,7 +1264,7 @@ int Vop3399::TryMixUpPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
   std::vector<DrmHwcLayer *> tmp_layers;
@@ -1274,7 +1274,7 @@ int Vop3399::TryMixUpPolicy(
   int iPlaneSize = plane_groups.size();
 
   if(iPlaneSize == 0){
-    ALOGE_IF(LogLevel(DBG_DEBUG), "%s:line=%d, iPlaneSize = %d, skip TryMixSkipPolicy",
+    ALOGE_IF(LogLevel(DBG_DEBUG), "%s():%d, iPlaneSize = %d, skip TryMixSkipPolicy",
               __FUNCTION__,__LINE__,iPlaneSize);
   }
 
@@ -1323,7 +1323,7 @@ int Vop3399::TryMixDownPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
   std::vector<DrmHwcLayer *> tmp_layers;
@@ -1370,7 +1370,7 @@ int Vop3399::TryMixPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   int ret;
   if(ctx.state.setHwcPolicy.count(HWC_MIX_SKIP_LOPICY)){
     ret = TryMixSkipPolicy(composition,layers,crtc,plane_groups);
@@ -1403,7 +1403,7 @@ int Vop3399::TryGLESPolicy(
     std::vector<DrmCompositionPlane> *composition,
     std::vector<DrmHwcLayer*> &layers, DrmCrtc *crtc,
     std::vector<PlaneGroup *> &plane_groups) {
-  ALOGD_IF(LogLevel(DBG_DEBUG), "%s:line=%d",__FUNCTION__,__LINE__);
+  ALOGD_IF(LogLevel(DBG_DEBUG), "%s():%d",__FUNCTION__,__LINE__);
   std::vector<DrmHwcLayer*> fb_target;
   ResetLayer(layers);
   ResetPlaneGroups(plane_groups);
@@ -1427,7 +1427,7 @@ int Vop3399::TryGLESPolicy(
            (fb_layer->fHScaleMul_ > 4.0 || fb_layer->fHScaleMul_ < 0.25) ||
            (fb_layer->fVScaleMul_ > 4.0 || fb_layer->fVScaleMul_ < 0.25) ){
           ctx.state.bDisableFBAfbcd = true;
-          ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d CommitMirror over max scale factor, FB-target must disable AFBC(%d).",
+          ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d CommitMirror over max scale factor, FB-target must disable AFBC(%d).",
                __FUNCTION__,__LINE__,ctx.state.bDisableFBAfbcd);
         }
       }
@@ -1436,14 +1436,14 @@ int Vop3399::TryGLESPolicy(
       if((fb_layer->fHScaleMul_ > 4.0 || fb_layer->fHScaleMul_ < 0.25) ||
          (fb_layer->fVScaleMul_ > 4.0 || fb_layer->fVScaleMul_ < 0.25) ){
         ctx.state.bDisableFBAfbcd = true;
-        ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d FB-target over max scale factor, FB-target must disable AFBC(%d).",
+        ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d FB-target over max scale factor, FB-target must disable AFBC(%d).",
              __FUNCTION__,__LINE__,ctx.state.bDisableFBAfbcd);
       }
       if(ctx.state.bDisableFBAfbcd){
         fb_layer->bAfbcd_ = false;
-      }else{
+      } else {
         fb_layer->bAfbcd_ = true;
-        ALOGD_IF(LogLevel(DBG_DEBUG),"%s,line=%d Has Cluster Plane, FB enables AFBC",__FUNCTION__,__LINE__);
+        ALOGD_IF(LogLevel(DBG_DEBUG),"%s():%d Has Cluster Plane, FB enables AFBC",__FUNCTION__,__LINE__);
       }
     }
   }
@@ -1473,10 +1473,10 @@ void Vop3399::UpdateResevedPlane(DrmCrtc *crtc){
         if(!strcmp(p->name(),ctx.support.arrayReservedPlaneName)){
           plane_group->bReserved = true;
           reserved_plane_win_type = plane_group->win_type;
-          ALOGI("%s,line=%d Reserved DrmPlane %s , win_type = 0x%x",
+          ALOGI("%s():%d Reserved DrmPlane %s , win_type = 0x%x",
             __FUNCTION__,__LINE__,ctx.support.arrayReservedPlaneName,reserved_plane_win_type);
           break;
-        }else{
+        } else {
           plane_group->bReserved = false;
         }
       }
@@ -1509,10 +1509,10 @@ void Vop3399::UpdateResevedPlane(DrmCrtc *crtc){
       for(auto &plane_group : all_plane_groups){
         if(reserved_plane_win_type & plane_group->win_type){
           plane_group->bReserved = true;
-          ALOGI_IF(1 || LogLevel(DBG_DEBUG),"%s,line=%d CommirMirror Reserved win_type = 0x%x",
+          ALOGI_IF(1 || LogLevel(DBG_DEBUG),"%s():%d CommirMirror Reserved win_type = 0x%x",
             __FUNCTION__,__LINE__,reserved_plane_win_type);
           break;
-        }else{
+        } else {
           plane_group->bReserved = false;
         }
       }
@@ -1644,7 +1644,7 @@ void Vop3399::InitRequestContext(std::vector<DrmHwcLayer*> &layers){
   for(auto &layer : layers){
     if(CheckGLESLayer(layer)){
       layer->bGlesCompose_ = true;
-    }else{
+    } else {
       layer->bGlesCompose_ = false;
     }
 
@@ -1676,7 +1676,7 @@ void Vop3399::InitRequestContext(std::vector<DrmHwcLayer*> &layers){
       if(layer->bHdr_)
         ctx.request.iAfbcdHdrCnt++;
 
-    }else{
+    } else {
 
       ctx.request.iCnt++;
 
@@ -1739,7 +1739,7 @@ void Vop3399::InitSupportContext(
         if(p->get_hdr2sdr())
           ctx.support.iAfbcdHdrCnt++;
 
-      }else{
+      } else {
 
         ctx.support.iCnt++;
 
@@ -1764,7 +1764,7 @@ void Vop3399::InitStateContext(
     std::vector<DrmHwcLayer*> &layers,
     std::vector<PlaneGroup *> &plane_groups,
     DrmCrtc *crtc){
-  ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d bMultiAreaEnable=%d, bMultiAreaScaleEnable=%d",
+  ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d bMultiAreaEnable=%d, bMultiAreaScaleEnable=%d",
             __FUNCTION__,__LINE__,ctx.state.bMultiAreaEnable,ctx.state.bMultiAreaScaleEnable);
 
   // Commit mirror function
@@ -1776,13 +1776,13 @@ void Vop3399::InitStateContext(
     if(layer->bFbTarget_){
       if(ctx.support.iAfbcdCnt == 0){
         ctx.state.bDisableFBAfbcd = true;
-        ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d No Cluster must to overlay Video, FB-target must disable AFBC(%d).",
+        ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d No Cluster must to overlay Video, FB-target must disable AFBC(%d).",
             __FUNCTION__,__LINE__,ctx.state.bDisableFBAfbcd);
       }
 
       if(ctx.request.iAfcbdLargeYuvCnt > 0 && ctx.support.iAfbcdYuvCnt <= 2){
         ctx.state.bDisableFBAfbcd = true;
-        ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d All Cluster must to overlay Video, FB-target must disable AFBC(%d).",
+        ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d All Cluster must to overlay Video, FB-target must disable AFBC(%d).",
             __FUNCTION__,__LINE__,ctx.state.bDisableFBAfbcd);
       }
 
@@ -1794,7 +1794,7 @@ void Vop3399::InitStateContext(
            (layer->fHScaleMul_ > 4.0 || layer->fHScaleMul_ < 0.25) ||
            (layer->fVScaleMul_ > 4.0 || layer->fVScaleMul_ < 0.25) ){
           ctx.state.bDisableFBAfbcd = true;
-          ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d CommitMirror over max scale factor, FB-target must disable AFBC(%d).",
+          ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d CommitMirror over max scale factor, FB-target must disable AFBC(%d).",
                __FUNCTION__,__LINE__,ctx.state.bDisableFBAfbcd);
         }
       }
@@ -1803,7 +1803,7 @@ void Vop3399::InitStateContext(
       if((layer->fHScaleMul_ > 4.0 || layer->fHScaleMul_ < 0.25) ||
          (layer->fVScaleMul_ > 4.0 || layer->fVScaleMul_ < 0.25) ){
         ctx.state.bDisableFBAfbcd = true;
-        ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d FB-target over max scale factor, FB-target must disable AFBC(%d).",
+        ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d FB-target over max scale factor, FB-target must disable AFBC(%d).",
              __FUNCTION__,__LINE__,ctx.state.bDisableFBAfbcd);
       }
 
@@ -1831,7 +1831,7 @@ void Vop3399::InitCrtcMirror(
   }
 
   if(ctx.state.bCommitMirrorMode){
-    ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d bCommitMirrorMode=%d, soc_id=%x",__FUNCTION__,__LINE__,
+    ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d bCommitMirrorMode=%d, soc_id=%x",__FUNCTION__,__LINE__,
              ctx.state.bCommitMirrorMode,ctx.state.iSocId);
     DrmDevice *drm = crtc->getDrmDevice();
     int display_id = drm->GetCommitMirrorDisplayId();
@@ -1839,7 +1839,7 @@ void Vop3399::InitCrtcMirror(
     if(!conn || conn->state() != DRM_MODE_CONNECTED){
       ctx.state.bCommitMirrorMode = false;
       ctx.state.pCrtcMirror = NULL;
-      ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d disable bCommitMirrorMode",__FUNCTION__,__LINE__);
+      ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d disable bCommitMirrorMode",__FUNCTION__,__LINE__);
       return;
     }
 
@@ -1847,7 +1847,7 @@ void Vop3399::InitCrtcMirror(
     if(!crtc_mirror){
       ctx.state.bCommitMirrorMode = false;
       ctx.state.pCrtcMirror = NULL;
-      ALOGI_IF(LogLevel(DBG_DEBUG),"%s,line=%d disable bCommitMirrorMode",__FUNCTION__,__LINE__);
+      ALOGI_IF(LogLevel(DBG_DEBUG),"%s():%d disable bCommitMirrorMode",__FUNCTION__,__LINE__);
       return;
     }
     ctx.state.pCrtcMirror = crtc_mirror;
@@ -1892,7 +1892,7 @@ void Vop3399::InitCrtcMirror(
 
     int ret = GetPlaneGroups(crtc,plane_groups);
     if(ret){
-      ALOGE("%s,line=%d can't get plane_groups size=%zu",__FUNCTION__,__LINE__,plane_groups.size());
+      ALOGE("%s():%d can't get plane_groups size=%zu",__FUNCTION__,__LINE__,plane_groups.size());
       return;
     }
     // Resolution switch
@@ -1926,7 +1926,7 @@ void Vop3399::InitCrtcMirror(
               break;
             }
           }
-        }else{
+        } else {
           uint32_t ivrefresh;
           bool interlaced;
           len = sscanf(resolution, "%ux%u%c%u", &width, &height, &val, &ivrefresh);
@@ -1998,7 +1998,7 @@ int Vop3399::InitContext(
   }
 
   ALOGD_IF(LogLevel(DBG_DEBUG),"request:afbcd=%d,scale=%d,yuv=%d,rotate=%d,hdr=%d,skip=%d\n"
-          "support:afbcd=%d,scale=%d,yuv=%d,rotate=%d,hdr=%d, %s,line=%d,",
+          "support:afbcd=%d,scale=%d,yuv=%d,rotate=%d,hdr=%d, %s():%d,",
           ctx.request.iAfbcdCnt,ctx.request.iScaleCnt,ctx.request.iYuvCnt,
           ctx.request.iRotateCnt,ctx.request.iHdrCnt,ctx.request.iSkipCnt,
           ctx.support.iAfbcdCnt,ctx.support.iScaleCnt,ctx.support.iYuvCnt,

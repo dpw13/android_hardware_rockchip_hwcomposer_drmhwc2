@@ -87,7 +87,7 @@ int Hwc3588::assignPlaneByHWC(DrmDevice* drm){
     }
 
     uint32_t crtc_mask = 1 << crtc->pipe();
-    ALOGI_IF(DBG_INFO,"%s,line=%d, crtc-id=%d mask=0x%x ,plane_mask=0x%" PRIx64 ,__FUNCTION__,__LINE__,
+    ALOGI_IF(DBG_INFO,"%s():%d, crtc-id=%d mask=0x%x ,plane_mask=0x%" PRIx64 ,__FUNCTION__,__LINE__,
              crtc->id(),crtc_mask,plane_mask);
     for(auto &plane_group : all_plane_group){
       uint64_t plane_group_win_type = plane_group->win_type;
@@ -98,7 +98,7 @@ int Hwc3588::assignPlaneByHWC(DrmDevice* drm){
   }
 
   for(auto &plane_group : all_plane_group){
-    ALOGI_IF(DBG_INFO,"%s,line=%d, name=%s cur_crtcs_mask=0x%x",__FUNCTION__,__LINE__,
+    ALOGI_IF(DBG_INFO,"%s():%d, name=%s cur_crtcs_mask=0x%x",__FUNCTION__,__LINE__,
              plane_group->planes[0]->name(),plane_group->current_crtc_);
   }
   return 0;
@@ -119,10 +119,10 @@ int Hwc3588::assignPlaneByPlaneMask(DrmDevice* drm){
     }
 
     // Connector SplitMode
-    if(conn->isHorizontalSpilt()){
+    if(conn->isHorizontalSplit()){
       uint32_t crtc_mask = 1 << crtc->pipe();
       uint64_t plane_mask = crtc->get_plane_mask();
-      HWC2_ALOGI("SpiltDisplay id=%d crtc-id=%d mask=0x%x ,plane_mask=0x%" PRIx64,
+      HWC2_ALOGI("SplitDisplay id=%d crtc-id=%d mask=0x%x ,plane_mask=0x%" PRIx64,
               display_id, crtc->id(), crtc_mask, plane_mask);
       for(auto &plane_group : all_plane_group){
         uint64_t plane_group_win_type = plane_group->win_type;
@@ -130,10 +130,10 @@ int Hwc3588::assignPlaneByPlaneMask(DrmDevice* drm){
           if((plane_group_win_type & PLANE_RK3588_ALL_CLUSTER_MASK) > 0)
             plane_group->set_current_crtc(crtc_mask, display_id);
           else if((plane_group_win_type & PLANE_RK3588_ALL_ESMART_MASK) > 0)
-            plane_group->set_current_crtc(crtc_mask, display_id + DRM_CONNECTOR_SPILT_MODE_MASK);
+            plane_group->set_current_crtc(crtc_mask, display_id + DRM_CONNECTOR_SPLIT_MODE_MASK);
         }
       }
-    }else{ // Normal Mode
+    } else { // Normal Mode
       uint32_t crtc_mask = 1 << crtc->pipe();
       uint64_t plane_mask = crtc->get_plane_mask();
       HWC2_ALOGI("display-id=%d crtc-id=%d mask=0x%x ,plane_mask=0x%" PRIx64,
@@ -176,7 +176,7 @@ int Hwc3588::TryAssignPlane(DrmDevice* drm){
 
   if(exist_plane_mask){
     ret = assignPlaneByPlaneMask(drm);
-  }else{
+  } else {
     ret = assignPlaneByHWC(drm);
   }
 

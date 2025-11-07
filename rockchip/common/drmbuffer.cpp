@@ -348,11 +348,11 @@ uint32_t DrmBuffer::GetFbId(){
       for(int i = 0; i < uByteStridePlanes_.size(); i++){
         pitches[i] = uByteStridePlanes_[i];
       }
-    }else{
+    } else {
       pitches[0] = iByteStride_;
       pitches[1] = pitches[0]*2;
     }
-  }else{
+  } else {
     pitches[0] = iByteStride_;
     if(DrmFormatToPlaneNum(uFourccFormat_) == 2){
       pitches[1] = pitches[0];
@@ -364,7 +364,7 @@ uint32_t DrmBuffer::GetFbId(){
        uFourccFormat_ == DRM_FORMAT_NV42){
       gem_handles[1] = uGemHandle_;
       offsets[1] = pitches[0] * iHeightStride_;
-    }else{
+    } else {
       gem_handles[1] = uGemHandle_;
       offsets[1] = pitches[1] * iHeightStride_;
     }
@@ -656,7 +656,7 @@ uint32_t DrmBuffer::GetPreScaleFbId(){
       if(offsets[1] == 0){
         offsets[1] = offsets[0] + pitches[1] * iHeightStride_;
       }
-    }else{
+    } else {
       pitches[1] = pitches[0];
       gem_handles[1] = uGemHandle_;
       if(offsets[1] == 0){

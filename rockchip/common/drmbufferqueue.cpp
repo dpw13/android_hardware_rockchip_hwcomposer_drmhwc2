@@ -105,7 +105,7 @@ std::shared_ptr<DrmBuffer> DrmBufferQueue::DequeueDrmBuffer(int w,
     HWC2_ALOGD_IF_DEBUG("Id=%" PRIu64 " fd=%d Buffer=%p, queue.size()=%zu, dequeue success!",
       currentBuffer_->GetId(),currentBuffer_->GetFd(),currentBuffer_.get(),bufferQueue_.size());
     return currentBuffer_;
-  }else{
+  } else {
     currentBuffer_ = std::make_shared<DrmBuffer>(w, h, format, usage, name, parent_id);
     if(currentBuffer_->Init()){
       HWC2_ALOGE("DrmBuffer Init fail, w=%d h=%d format=%d name=%s",

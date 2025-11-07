@@ -216,7 +216,7 @@ class DrmHwcTwo : public hwc2_device_t {
         auto ret = bufferInfoMap_.emplace(std::make_pair(buffer_id, std::make_shared<LayerInfoCache>()));
         if(ret.second == false){
           HWC2_ALOGD_IF_VERBOSE("bufferInfoMap_ emplace fail! BufferHandle=%p",buffer_);
-        }else{
+        } else {
           pBufferInfo_ = ret.first->second;
           pBufferInfo_->uBufferId_ = buffer_id;
           int ret = drmGralloc_->importBuffer(buffer_, &pBufferInfo_->native_buffer_);
@@ -252,7 +252,7 @@ class DrmHwcTwo : public hwc2_device_t {
                                pBufferInfo_->uFourccFormat_ >> 24,
                                pBufferInfo_->sLayerName_.c_str());
         }
-      }else{
+      } else {
         bHasCache_ = true;
         pBufferInfo_ = mapBuffer->second;
         HWC2_ALOGD_IF_VERBOSE("bufferInfoMap_ size = %zu has cache! BufferId=%" PRIx64 " Name=%s",
@@ -427,7 +427,7 @@ class DrmHwcTwo : public hwc2_device_t {
       auto ret = bufferInfoMap_.emplace(std::make_pair(buffer_id, std::make_shared<LayerInfoCache>()));
       if(ret.second == false){
         HWC2_ALOGD_IF_VERBOSE("bufferInfoMap_ emplace fail! BufferHandle=%p",sidebandStreamHandle_);
-      }else{
+      } else {
         pBufferInfo_ = ret.first->second;
         pBufferInfo_->uBufferId_ = buffer_id;
         pBufferInfo_->iFd_     = base::unique_fd(dup(drmGralloc_->hwc_get_handle_primefd(sidebandStreamHandle_)));
@@ -498,7 +498,7 @@ class DrmHwcTwo : public hwc2_device_t {
     bool StateChange() {
       if(mCurrentState == mDrawingState){
         return false;
-      }else{
+      } else {
         mDrawingState = mCurrentState;
         return true;
       }
@@ -516,7 +516,7 @@ class DrmHwcTwo : public hwc2_device_t {
       }
       if(!qFrameTimestamp_.empty()){
         mFps_ =  qFrameTimestamp_.size() * float(s2ns(1)) / (current_time - start_time);
-      }else{
+      } else {
         mFps_ = 0;
       }
 
@@ -531,7 +531,7 @@ class DrmHwcTwo : public hwc2_device_t {
         if(mRealMaxFps_ < mRealFps_){
           mRealMaxFps_ = (int)mRealFps_;
         }
-      }else{
+      } else {
         mRealFps_ = 60;
       }
 
@@ -843,7 +843,7 @@ class DrmHwcTwo : public hwc2_device_t {
     if(hwc->displays_.count(display_handle)){
       HwcDisplay &display = hwc->displays_.at(display_handle);
       return static_cast<int32_t>((display.*func)(std::forward<Args>(args)...));
-    }else{
+    } else {
       return static_cast<int32_t>(HWC2::Error::BadDisplay);
     }
   }
@@ -857,10 +857,10 @@ class DrmHwcTwo : public hwc2_device_t {
       if(display.has_layer(layer_handle)){
         HwcLayer &layer = display.get_layer(layer_handle);
         return static_cast<int32_t>((layer.*func)(std::forward<Args>(args)...));
-      }else{
+      } else {
         return static_cast<int32_t>(HWC2::Error::BadLayer);
       }
-    }else{
+    } else {
       return static_cast<int32_t>(HWC2::Error::BadDisplay);
     }
   }
@@ -897,7 +897,7 @@ class DrmHwcTwo : public hwc2_device_t {
   ResourceManager *resource_manager_;
   std::map<hwc2_display_t, HwcDisplay> displays_;
   std::map<HWC2::Callback, HwcCallback> callbacks_;
-  std::string mDumpString;
+  String8 mDumpString;
   std::atomic<int> mVirtualDisplayCount_;
   // 通过 mHasRegisterDisplay_ 存储已向SurfaceFlinger注册的display
   std::set<hwc2_display_t> mHasRegisterDisplay_;

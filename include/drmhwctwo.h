@@ -820,7 +820,6 @@ class DrmHwcTwo : public hwc2_device_t {
     DrmHotplugHandler(DrmHwcTwo *hwc2, DrmDevice *drm)
         : hwc2_(hwc2), drm_(drm) {
     }
-    void HdmiTvOnlyOne(PLUG_EVENT_TYPE hdmi_hotplug_state);
     void HandleEvent(uint64_t timestamp_us);
     void HandleResolutionSwitchEvent(int display_id);
 

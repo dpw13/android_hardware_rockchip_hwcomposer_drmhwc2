@@ -184,10 +184,6 @@ bool ResourceManager::IsDynamicDisplayMode() const {
 }
 
 bool ResourceManager::IsSidebandStream2Mode() const {
-  // RK3528 默认开启 Sideband2.0支持
-  if(gIsRK3528()){
-    return true;
-  }
   return mSidebandStream2Mode_;
 }
 

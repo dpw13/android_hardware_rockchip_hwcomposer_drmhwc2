@@ -299,17 +299,6 @@ struct DrmHwcLayer {
   float fRealFps_;
   int fRealMaxFps_;
 
-#ifdef RK3528
-  // RK3528 vpu prescale info.
-  bool bNeedPreScale_;
-  bool bIsPreScale_;
-  DrmLayerInfoStore storePreScaleInfo_;
-  metadata_for_rkvdec_scaling_t mMetadata_;
-
-  int SwitchPreScaleBufferInfo();
-  int ResetInfoFromPreScaleStore();
-#endif
-
   int ImportBuffer(Importer *importer);
   int Init();
   int InitFromDrmHwcLayer(DrmHwcLayer *layer, Importer *importer);
@@ -340,10 +329,6 @@ struct DrmHwcLayer {
   bool IsScale(hwc_frect_t &source_crop, hwc_rect_t &display_frame, int transform);
   bool IsAfbcModifier(uint64_t modifier);
   bool IsSkipLayer();
-#ifdef RK3528
-  void ModifyDisplayFrame();
-  bool IsPreScaleVideo(uint64_t usage);
-#endif
   bool IsHdr(uint64_t usage, android_dataspace_t dataspace);
   bool IsMetadataHdr(uint64_t usage);
   int GetSkipLine();

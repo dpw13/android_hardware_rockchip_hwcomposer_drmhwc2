@@ -415,19 +415,6 @@ HWC2::Error DrmHwcTwo::HwcDisplay::Init() {
     return HWC2::Error::NoResources;
   }
 
-  // RK3528 HDMI/TV互斥模式要求，若HDMI已连接，则 TV不注册
-  if(gIsRK3528() && connector_->type() == DRM_MODE_CONNECTOR_TV){
-    DrmConnector* primary = drm_->GetConnectorForDisplay(HWC_DISPLAY_PRIMARY);
-    if(primary && primary->state() == DRM_MODE_CONNECTED){
-      ret = drm_->ReleaseDpyRes(handle_);
-      if (ret) {
-        HWC2_ALOGE("Failed to ReleaseDpyRes for display=%d %d\n", display, ret);
-        return HWC2::Error::NoResources;
-      }
-      return HWC2::Error::None;
-    }
-  }
-
   UpdateDisplayMode();
   ret = drm_->BindDpyRes(handle_);
   if (ret) {
@@ -1139,17 +1126,6 @@ HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayRequests(int32_t *display_requests,
   uint32_t num_request = 0;
   if(hwc_get_int_property("ro.vendor.rk_sdk","0") == 0){
     HWC2_ALOGD_IF_INFO("Maybe GSI SDK, to disable AFBC\n");
-    if (!layers || !layer_requests){
-      *num_elements = num_request;
-      return HWC2::Error::None;
-    } else {
-      *display_requests = 0;
-      return HWC2::Error::None;
-    }
-  }
-
-  // RK3528 Mali 不支持AFBC
-  if(gIsRK3528()){
     if (!layers || !layer_requests){
       *num_elements = num_request;
       return HWC2::Error::None;
@@ -2409,11 +2385,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidateDisplay(uint32_t *num_types,
   HWC2::Error ret;
 
   for (std::pair<const hwc2_layer_t, DrmHwcTwo::HwcLayer> &l : layers_){
-    if(gIsRK3528()){
-      l.second.set_validated_type(HWC2::Composition::Device);
-    } else {
-      l.second.set_validated_type(HWC2::Composition::Client);
-    }
+    l.second.set_validated_type(HWC2::Composition::Client);
   }
 
   ret = CheckDisplayState();
@@ -3191,30 +3163,22 @@ int DrmHwcTwo::HwcDisplay::SwitchHdrMode(){
   // 需要HDR模式,找到 HDR layer,判断当前采用HDR模式
   for(auto &drmHwcLayer : drm_hwc_layers_){
     if(drmHwcLayer.bYuv_){
-      // RK3528 HDR 模式特殊处理
-      if(gIsRK3528()){
-        if(EnableMetadataHdrMode(drmHwcLayer) == 0){
+      if(drmHwcLayer.bHdr_){
+        // 其他平台通用的判断是否需要进入HDR模式逻辑
+        if(DisableHdrMode()){
+          ctx_.hdr_mode = DRM_HWC_SDR;
+          ctx_.dataspace = HAL_DATASPACE_UNKNOWN;
           return 0;
         }
-      // 其他平台的 HDR 模式处理
-      } else {
-        if(drmHwcLayer.bHdr_){
-          // 其他平台通用的判断是否需要进入HDR模式逻辑
-          if(DisableHdrMode()){
-            ctx_.hdr_mode = DRM_HWC_SDR;
-            ctx_.dataspace = HAL_DATASPACE_UNKNOWN;
-            return 0;
-          }
-          // RK3588 平台特殊的判断逻辑
-          if(DisableHdrModeRK3588()){
-            ctx_.hdr_mode = DRM_HWC_SDR;
-            ctx_.dataspace = HAL_DATASPACE_UNKNOWN;
-            return 0;
-          }
+        // RK3588 平台特殊的判断逻辑
+        if(DisableHdrModeRK3588()){
+          ctx_.hdr_mode = DRM_HWC_SDR;
+          ctx_.dataspace = HAL_DATASPACE_UNKNOWN;
+          return 0;
+        }
 
-          if(!EnableHdrMode(drmHwcLayer)){
-            return 0;
-          }
+        if(!EnableHdrMode(drmHwcLayer)){
+          return 0;
         }
       }
     }
@@ -3737,14 +3701,6 @@ void DrmHwcTwo::HwcLayer::PopulateDrmLayer(hwc2_layer_t layer_id, DrmHwcLayer *d
   drmHwcLayer->fRealFps_ = GetRealFps();
   drmHwcLayer->fRealMaxFps_ = GetRealMaxFps();
 
-#ifdef RK3528
-  // RK3528 仅 VOP支持AFBC格式，如果遇到以下两个问题需要启用解码预缩小功能：
-  // 1. AFBC格式无法Overlay，需要启用预缩小关闭AFBC并缩小;
-  // 2. 视频缩放倍率超过VOP硬件限制，需要启用预缩小减少后端缩小倍数；
-  drmHwcLayer->bNeedPreScale_ = false;
-  drmHwcLayer->bIsPreScale_ = false;
-#endif
-
   drmHwcLayer->acquire_fence = acquire_fence_;
 
   drmHwcLayer->iFbWidth_ = ctx->framebuffer_width;
@@ -3759,74 +3715,7 @@ void DrmHwcTwo::HwcLayer::PopulateDrmLayer(hwc2_layer_t layer_id, DrmHwcLayer *d
   } else {
     PopulateNormalLayer(drmHwcLayer, ctx);
   }
-#ifdef RK3528
- if(gIsRK3528()){
-   // 调试命令
-   int enable_prescale_video = hwc_get_int_property("debug.hwc.enable_prescale_video", "0");
-   if(enable_prescale_video > 0 && drmHwcLayer->bYuv_){
-     metadata_for_rkvdec_scaling_t* metadata = NULL;
-     drmGralloc_->lock_rkvdec_scaling_metadata(buffer_, &metadata);
-     HWC2_ALOGD_IF_INFO("lock_rkvdec_scaling_metadata buffer_=%p metadata=%p", buffer_, metadata);
-     if(metadata != NULL){
-      metadata->requestMask = enable_prescale_video;
-       if(metadata->replyMask > 0){
-         memcpy(&(drmHwcLayer->mMetadata_), metadata, sizeof(metadata_for_rkvdec_scaling_t));
-         drmHwcLayer->bNeedPreScale_ = true;
-         drmHwcLayer->bIsPreScale_ = true;
 
-         hwc_frect source_crop;
-         source_crop.top    = metadata->srcTop;
-         source_crop.left   = metadata->srcLeft;
-         source_crop.right  = metadata->srcRight;
-         source_crop.bottom = metadata->srcBottom;
-         drmHwcLayer->SetSourceCrop(source_crop);
-
-         drmHwcLayer->iWidth_  = metadata->width;
-         drmHwcLayer->iHeight_ = metadata->height;
-         drmHwcLayer->iStride_ = metadata->pixel_stride;
-         drmHwcLayer->iFormat_ = metadata->format;
-         drmHwcLayer->iUsage   = metadata->usage;
-         drmHwcLayer->iByteStride_     = metadata->byteStride[0];
-         drmHwcLayer->uModifier_       = metadata->modifier;
-         drmHwcLayer->uFourccFormat_ = drmGralloc_->hwc_get_fourcc_from_hal_format(metadata->format);
-         drmHwcLayer->Init();
-       }
-
-       // 打印参数
-       HWC2_ALOGD_IF_INFO("Name=%s metadata = %p", pBufferInfo_->sLayerName_.c_str(), metadata);
-       HWC2_ALOGD_IF_INFO("version=0x%" PRIx64 " requestMask=0x%" PRIx64" "
-                          "replyMask=0x%" PRIx64 " BufferId=0x%" PRIx64,
-                           metadata->version,
-                           metadata->requestMask,
-                           metadata->replyMask,
-                           drmHwcLayer->uBufferId_);
-       HWC2_ALOGD_IF_INFO("w=%d h=%d s=%d f=%d m=0x%" PRIx64 " usage=0x%x ",
-                                                           metadata->width,
-                                                           metadata->height,
-                                                           metadata->pixel_stride,
-                                                           metadata->format,
-                                                           metadata->modifier,
-                                                           metadata->usage);
-       HWC2_ALOGD_IF_INFO("crop=(%d,%d,%d,%d) ", metadata->srcLeft,
-                                         metadata->srcTop,
-                                         metadata->srcRight,
-                                         metadata->srcBottom);
-       HWC2_ALOGD_IF_INFO("layer_cnt=%d offset=%d,%d,%d,%d byteStride=%d,%d,%d,%d) ",
-                                         metadata->layer_cnt,
-                                         metadata->offset[0],
-                                         metadata->offset[1],
-                                         metadata->offset[2],
-                                         metadata->offset[3],
-                                         metadata->byteStride[0],
-                                         metadata->byteStride[1],
-                                         metadata->byteStride[2],
-                                         metadata->byteStride[3]);
-
-       drmGralloc_->unlock_rkvdec_scaling_metadata(buffer_);
-     }
-   }
- }
-#endif
   return;
 }
 
@@ -4218,12 +4107,6 @@ void DrmHwcTwo::HandleDisplayHotplug(hwc2_display_t displayid, int state) {
 }
 
 void DrmHwcTwo::HandleInitialHotplugState(DrmDevice *drmDevice) {
-    // RK3528 HDMI/TV互斥模式要求，若HDMI已连接，则 TV不注册
-    if(gIsRK3528()){
-      drmDevice->FlipHotplugEventForInit();
-      return;
-    }
-
     for (auto &conn : drmDevice->connectors()) {
       if (conn->state() != DRM_MODE_CONNECTED)
         continue;
@@ -4270,75 +4153,12 @@ void DrmHwcTwo::HandleInitialHotplugState(DrmDevice *drmDevice) {
     }
 }
 
-void DrmHwcTwo::DrmHotplugHandler::HdmiTvOnlyOne(PLUG_EVENT_TYPE hdmi_hotplug_state){
-  if(!gIsRK3528())
-    return;
-
-  // RK3528 HDMI拔出，则需要注册 TV 到 SurfaceFlinger
-  if(hdmi_hotplug_state == DRM_HOTPLUG_UNPLUG_EVENT){
-    for (auto &conn : drm_->connectors()) {
-      if(conn->type() == DRM_MODE_CONNECTOR_TV){
-        drmModeConnection cur_state = conn->state();
-        if(cur_state == DRM_MODE_CONNECTED){
-          int display_id = conn->display();
-          auto &display = hwc2_->displays_.at(display_id);
-          int ret = (int32_t)display.HoplugEventTmeline();
-          ret |= (int32_t)display.UpdateDisplayMode();
-          ret |= (int32_t)display.CheckStateAndReinit(!hwc2_->IsHasRegisterDisplayId(display_id));
-          ret |= (int32_t)display.ChosePreferredConfig();
-          if(ret != 0){
-            HWC2_ALOGE("hwc_hotplug: %s connector %u type=%s type_id=%d state is error, skip hotplug.",
-                      cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
-                      conn->id(),drm_->connector_type_str(conn->type()), conn->type_id());
-          } else {
-            HWC2_ALOGI("hwc_hotplug: %s connector %u type=%s type_id=%d send hotplug event to SF.",
-                      cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug",
-                      conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
-            hwc2_->HandleDisplayHotplug(display_id, cur_state);
-            display.SyncPowerMode();
-          }
-        }
-      }
-    }
-  // RK3528 HDMI接入，则需要销毁 TV 到 SurfaceFlinger
-  } else {
-    // 检查HDMI连接状态
-    bool hdmi_conneted = false;
-    for (auto &conn : drm_->connectors()) {
-      if(conn->type() == DRM_MODE_CONNECTOR_HDMIA){
-        hdmi_conneted = (conn->state() == DRM_MODE_CONNECTED);
-      }
-    }
-    // 若HDMI已连接，则需要销毁 TV display
-    if(hdmi_conneted){
-      for (auto &conn : drm_->connectors()) {
-        if(conn->type() == DRM_MODE_CONNECTOR_TV){
-          int display_id = conn->display();
-          auto &display = hwc2_->displays_.at(display_id);
-          display.SetPowerMode(HWC2_POWER_MODE_OFF);
-          HWC2_ALOGI("hwc_hotplug: Unplug connector %u type=%s type_id=%d send unhotplug event to SF.",
-                    conn->id(),drm_->connector_type_str(conn->type()),conn->type_id());
-          hwc2_->HandleDisplayHotplug(display_id, DRM_MODE_DISCONNECTED);
-        }
-      }
-    }
-  }
-  return ;
-}
-
-
 void DrmHwcTwo::DrmHotplugHandler::HandleEvent(uint64_t timestamp_us) {
   int32_t ret = 0;
   bool primary_change = true;
   PLUG_EVENT_TYPE event_type = DRM_HOTPLUG_NONE;
   for (auto &conn : drm_->connectors()) {
     ret = 0;
-    // RK3528 TV 不需要处理TV的热插拔事件
-    if(gIsRK3528() && conn->type() == DRM_MODE_CONNECTOR_TV){
-      ALOGI("hwc_hotplug: RK3528 not handle type=%s-%d hotplug event.\n",
-            drm_->connector_type_str(conn->type()), conn->type_id());
-      continue;
-    }
 
     drmModeConnection old_state = conn->hotplug_state();
     conn->ResetModesReady();
@@ -4360,10 +4180,6 @@ void DrmHwcTwo::DrmHotplugHandler::HandleEvent(uint64_t timestamp_us) {
     ALOGI("hwc_hotplug: %s event @%" PRIu64 " for connector %u type=%s, type_id=%d\n",
           cur_state == DRM_MODE_CONNECTED ? "Plug" : "Unplug", timestamp_us, conn->id(),
           drm_->connector_type_str(conn->type()),conn->type_id());
-
-    // RK3528 HDMI/TV 互斥功能需要提前处理 TV display
-    if(gIsRK3528() && conn->type() == DRM_MODE_CONNECTOR_HDMIA)
-      HdmiTvOnlyOne(event_type);
 
     int display_id = conn->display();
     primary_change = (display_id == 0);
@@ -4450,10 +4266,6 @@ void DrmHwcTwo::DrmHotplugHandler::HandleEvent(uint64_t timestamp_us) {
 
   if(primary_change){
     for (auto &conn : drm_->connectors()) {
-      // RK3528 不需要此功能
-      if(gIsRK3528()){
-        continue;
-      }
       // 多屏拼接不需要重新注册屏幕
       if(conn->isCropSplit()){
         continue;

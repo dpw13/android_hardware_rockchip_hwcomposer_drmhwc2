@@ -126,12 +126,6 @@ public:
 
   bool is_yuv_format(int hal_format, uint32_t fourcc_format);
 
-#ifdef RK3528
-  // RK3528 need
-  int lock_rkvdec_scaling_metadata(buffer_handle_t hnd, metadata_for_rkvdec_scaling_t** metadata);
-  int unlock_rkvdec_scaling_metadata(buffer_handle_t hnd);
-#endif
-
 private:
 	DrmGralloc();
 	~DrmGralloc();

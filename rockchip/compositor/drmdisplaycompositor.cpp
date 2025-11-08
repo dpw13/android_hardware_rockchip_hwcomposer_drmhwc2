@@ -675,12 +675,6 @@ int DrmDisplayCompositor::CollectModeSetInfo(drmModeAtomicReqPtr pset,
   ATRACE_CALL();
   int ret = 0;
 
-  // RK3528 平台 Sideband 后续流程会处理
-  if(gIsRK3528() && IsSidebandMode() && !is_sideband_collect){
-    HWC2_ALOGD_IF_INFO("SidebandMode skip normal hdr modeset");
-    return 0;
-  }
-
   DrmDevice *drm = resource_manager_->GetDrmDevice(display_);
   //uint64_t out_fences[drm->crtcs().size()];
 
@@ -1078,16 +1072,6 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
         }
         continue;
       }
-
-#ifdef RK3528
-      if(layer.bNeedPreScale_ && !layer.bIsPreScale_){
-        HWC2_ALOGD_IF_WARN("%s bNeedPreScale_=%d bIsPreScale_=%d skip until PreScale ready.",
-                            layer.sLayerName_.c_str(),
-                            layer.bNeedPreScale_,
-                            layer.bIsPreScale_);
-        continue;
-      }
-#endif
 
       fb_id = layer.buffer->fb_id;
       display_frame = layer.display_frame;
@@ -1975,73 +1959,7 @@ void DrmDisplayCompositor::SingalCompsition(std::unique_ptr<DrmDisplayCompositio
   composition.reset(NULL);
 }
 
-#ifdef RK3528
-void DrmDisplayCompositor::ClearDisplayHdrState() {
-  if(current_mode_set_.hdr_.mode_ != DRM_HWC_SDR){
-    drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
-    if (!pset) {
-      HWC2_ALOGE("display=%d Failed to allocate property set", display_);
-      return;
-    }
 
-    DrmDevice *drm = resource_manager_->GetDrmDevice(display_);
-    DrmConnector *connector = drm->GetConnectorForDisplay(display_);
-    if (!connector) {
-      HWC2_ALOGE("Could not locate connector for display %d", display_);
-      drmModeAtomicFree(pset);
-      pset=NULL;
-      return;
-    }
-    DrmCrtc *crtc = drm->GetCrtcForDisplay(display_);
-    if (!crtc) {
-      HWC2_ALOGE("Could not locate crtc for display %d", display_);
-      drmModeAtomicFree(pset);
-      pset=NULL;
-      return;
-    }
-    // 释放上一次的 Blob
-    if (hdr_blob_id_){
-        int ret = drm->DestroyPropertyBlob(hdr_blob_id_);
-        if(ret){
-          HWC2_ALOGE("display=%d Failed to DestroyPropertyBlob crtc-id=%d hdr_ext_data-prop[%d]",
-                      display_, crtc->id(), hdr_blob_id_);
-        } else {
-          hdr_blob_id_ = 0;
-        }
-    }
-
-    if(crtc->hdr_ext_data().id() > 0){
-      int ret = drmModeAtomicAddProperty(pset, crtc->id(), crtc->hdr_ext_data().id(), hdr_blob_id_);
-      if (ret < 0) {
-        HWC2_ALOGE("display=%d Failed to add metadata-Hdr crtc-id=%d hdr_ext_data-prop[%d]",
-                    display_, crtc->id(), crtc->hdr_ext_data().id());
-      }
-    }
-    // 进入HDR10/SDR的处理逻辑
-    int ret = connector->switch_hdmi_hdr_mode(pset, HAL_DATASPACE_UNKNOWN, false);
-    if(ret){
-      HWC2_ALOGE("display %d enable hdr fail. datespace=%x",
-              display_, HAL_DATASPACE_UNKNOWN);
-    }
-
-    uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
-    ret = drmModeAtomicCommit(drm->fd(), pset, flags, drm);
-    if (ret) {
-      HWC2_ALOGE("%s():%d display=%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, display_, ret);
-      drmModeAtomicFree(pset);
-      pset=NULL;
-      return;
-    } else {
-      drmModeAtomicFree(pset);
-      pset=NULL;
-      current_mode_set_.hdr_.mode_ = DRM_HWC_SDR;
-      current_mode_set_.hdr_.bHasYuv10bit_ = false;
-      current_mode_set_.hdr_.datespace_ = HAL_DATASPACE_UNKNOWN;
-    }
-  }
-  return;
-}
-#endif
 void DrmDisplayCompositor::ClearDisplay() {
   if(!initialized_)
     return;
@@ -2101,11 +2019,6 @@ void DrmDisplayCompositor::ClearDisplay() {
     pset = NULL;
     bWriteBackEnable_ = false;
   }
-
-  // 重置HDR状态
-#ifdef RK3528
-  ClearDisplayHdrState();
-#endif
 
   DrmVideoProducer* dvp = DrmVideoProducer::getInstance();
   if(!dvp->IsValid()){
@@ -2445,29 +2358,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
                      display_, layer.iTunnelId_);
           continue;
         }
-#ifdef RK3528
-        if(layer.bNeedPreScale_){
-          ret = buffer->SwitchToPreScaleBuffer();
-          if(ret){
-            HWC2_ALOGD_IF_WARN("SidebandStream: SwitchToPreScaleBuffer fail, iTunnelId = %d",
-                        layer.iTunnelId_);
-          } else {
-            // 更新 sideband Buffer 参数
-            fb_id = buffer->GetPreScaleFbId();
-            yuv = layer.bYuv_;
-            afbcd = buffer->GetModifier() > 0;
-            int left = 0, top = 0, right = 0, bottom = 0;
-            buffer->GetCrop(&left, &top, &right, &bottom);
-            source_crop.left   = (float)left;
-            source_crop.top    = (float)top;
-            source_crop.right  = (float)right;
-            source_crop.bottom = (float)bottom;
 
-            layer.sf_handle = buffer->GetHandle();
-            layer.bIsPreScale_ = true;
-          }
-        }else
-#endif
         {
           // 更新 sideband Buffer 参数
           fb_id = buffer->GetFbId();
@@ -2488,16 +2379,6 @@ int DrmDisplayCompositor::CollectVPInfo() {
         current_sideband2_.tunnel_id_ = layer.iTunnelId_;
         current_sideband2_.buffer_ = buffer;
 
-        // RK3528 更新HDR信息, 若无报错，则使用 metadata Hdr模式
-        if(gIsRK3528()){
-          if(comp_plane.get_zpos() == 0 && !CollectVPHdrInfo(layer)){
-            current_composition->SetDisplayHdrMode(DRM_HWC_METADATA_HDR, layer.eDataSpace_);
-          } else {
-            current_composition->SetDisplayHdrMode(DRM_HWC_SDR, HAL_DATASPACE_UNKNOWN);
-          }
-          CollectModeSetInfo(pset, current_composition, true);
-        }
-
         // Release 当前帧
         ret = dvp->ReleaseBuffer(display_,
                                  layer.iTunnelId_,
@@ -2512,16 +2393,6 @@ int DrmDisplayCompositor::CollectVPInfo() {
         yuv = layer.bYuv_;
         source_crop = layer.source_crop;
       }
-
-#ifdef RK3528
-      if(layer.bNeedPreScale_ && !layer.bIsPreScale_){
-        HWC2_ALOGD_IF_WARN("%s bNeedPreScale_=%d bIsPreScale_=%d skip until PreScale ready.",
-                            layer.sLayerName_.c_str(),
-                            layer.bNeedPreScale_,
-                            layer.bIsPreScale_);
-        continue;
-      }
-#endif
 
       display_frame = layer.display_frame;
       display_frame_mirror = layer.display_frame_mirror;

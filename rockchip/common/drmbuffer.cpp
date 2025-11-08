@@ -91,7 +91,7 @@ DrmBuffer::DrmBuffer(native_handle_t* in_handle) :
 
   int ret = ptrDrmGralloc_->importBuffer(inBuffer_, &buffer_);
   if(ret){
-    ALOGE("importBuffer in_handle=%p, local_handle=%p fail, ret=%d",
+    HWC2_ALOGE("importBuffer in_handle=%p, local_handle=%p fail, ret=%d",
           inBuffer_, buffer_, ret);
   }
   ptrDrmGralloc_->hwc_get_handle_buffer_id(buffer_, &uBufferId_);
@@ -146,7 +146,7 @@ DrmBuffer::~DrmBuffer(){
   if(inBuffer_ != NULL){
     ret = ptrDrmGralloc_->freeBuffer(buffer_);
     if(ret){
-      ALOGE("freeBuffer in_handle=%p, local_handle=%p fail, ret=%d",
+      HWC2_ALOGE("freeBuffer in_handle=%p, local_handle=%p fail, ret=%d",
             inBuffer_, buffer_, ret);
     }
     HWC2_ALOGI("freeBuffer in_handle=%p, local_handle=%p uBufferId_=0x%" PRIx64 " Success, ret=%d",
@@ -366,7 +366,7 @@ uint32_t DrmBuffer::GetFbId(){
                        gem_handles[0], pitches[0], uFbId_, modifier[0]);
 
   if (ret) {
-    ALOGE("could not create drm fb %d", ret);
+    HWC2_ALOGE("could not create drm fb %d", ret);
     HWC2_ALOGE("ImportBuffer fd=%d,w=%d,h=%d,format=%c%c%c%c,"
                "gem_handle=%d,pitches[0]=%d,fb_id=%d,modifier = %" PRIx64 ,
                 ptrDrmGralloc_->get_drm_device(),iWidth_, iHeight_,

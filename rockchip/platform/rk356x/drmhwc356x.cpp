@@ -88,7 +88,7 @@ int Hwc356x::assignPlaneByHWC(DrmDevice* drm){
     }
 
     uint32_t crtc_mask = 1 << crtc->pipe();
-    ALOGI_IF(DBG_INFO,"%s():%d, crtc-id=%d mask=0x%x ,plane_mask=0x%" PRIx64 ,__FUNCTION__,__LINE__,
+    ALOGI_IF(DBG_INFO,"crtc-id=%d mask=0x%x ,plane_mask=0x%" PRIx64 ,
              crtc->id(),crtc_mask,plane_mask);
     for(auto &plane_group : all_plane_group){
       uint64_t plane_group_win_type = plane_group->win_type;
@@ -99,7 +99,7 @@ int Hwc356x::assignPlaneByHWC(DrmDevice* drm){
   }
 
   for(auto &plane_group : all_plane_group){
-    ALOGI_IF(DBG_INFO,"%s():%d, name=%s cur_crtcs_mask=0x%x",__FUNCTION__,__LINE__,
+    ALOGI_IF(DBG_INFO,"name=%s cur_crtcs_mask=0x%x",
              plane_group->planes[0]->name(),plane_group->current_crtc_);
   }
   return 0;
@@ -165,7 +165,7 @@ int Hwc356x::TryAssignPlane(DrmDevice* drm){
     int display_id = conn->display();
     DrmCrtc *crtc = drm->GetCrtcForDisplay(display_id);
     if(!crtc){
-      ALOGE("%s():%d crtc is NULL.",__FUNCTION__,__LINE__);
+      HWC2_ALOGE("crtc is NULL.");
       continue;
     }
 

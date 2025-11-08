@@ -64,7 +64,7 @@ uint32_t ConvertHalFormatToDrm(uint32_t hal_format){
     case HAL_PIXEL_FORMAT_YCrCb_NV12_10:
       return DRM_FORMAT_NV12_10;
     default:
-      ALOGE("Cannot convert hal format to drm format %u", hal_format);
+      HWC2_ALOGE("Cannot convert hal format to drm format %u", hal_format);
       return -EINVAL;
   }
 }

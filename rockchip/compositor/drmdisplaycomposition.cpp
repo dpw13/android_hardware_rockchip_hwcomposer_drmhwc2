@@ -54,7 +54,7 @@ int DrmDisplayComposition::Init(DrmDevice *drm, DrmCrtc *crtc,
 
   int ret = pthread_mutex_init(&lock_, NULL);
   if (ret) {
-    ALOGE("Failed to initialize drm compositor lock %d\n", ret);
+    HWC2_ALOGE("Failed to initialize drm compositor lock %d\n", ret);
     return ret;
   }
 

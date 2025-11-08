@@ -58,7 +58,7 @@ void InitHwcVersion()
   char acVersion[50] = {0};
   sprintf(acVersion,"%s%s",GHWC_VERSION,GHWC_VERSION_NOTES);
   property_set("vendor.ghwc.version", acVersion);
-  ALOGD("DrmHwcTwo version : %s", acVersion);
+  HWC2_ALOGD("DrmHwcTwo version : %s", acVersion);
   return;
 }
 int UpdateLogLevel()
@@ -91,7 +91,7 @@ int hwc_get_int_property(const char* pcProperty,const char* default_value)
 
     if(pcProperty == NULL || default_value == NULL)
     {
-        ALOGE("hwc_get_int_property: invalid param");
+        HWC2_ALOGE("hwc_get_int_property: invalid param");
         return -1;
     }
 
@@ -108,7 +108,7 @@ bool hwc_get_bool_property(const char* pcProperty,const char* default_value)
 
     if(pcProperty == NULL || default_value == NULL)
     {
-        ALOGE("hwc_get_int_property: invalid param");
+        HWC2_ALOGE("hwc_get_int_property: invalid param");
         return false;
     }
 
@@ -126,7 +126,7 @@ int hwc_get_string_property(const char* pcProperty,const char* default_value,cha
 {
     if(pcProperty == NULL || default_value == NULL || retult == NULL)
     {
-        ALOGE("hwc_get_string_property: invalid param");
+        HWC2_ALOGE("hwc_get_string_property: invalid param");
         return -1;
     }
     property_get(pcProperty, retult, default_value);

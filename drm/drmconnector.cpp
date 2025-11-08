@@ -18,7 +18,6 @@
 
 #include "drmconnector.h"
 #include "drmdevice.h"
-#include "rockchip/utils/drmdebug.h"
 
 #include <errno.h>
 #include <stdint.h>
@@ -48,8 +47,8 @@ namespace android {
   }
 
 #define ALOGI_BEST_MODE_INFO(mode)  \
-        ALOGI("%s():%d, Find best mode-id=%d : %dx%d%c%f",\
-                __FUNCTION__,__LINE__,mode.id(),        \
+        HWC2_ALOGI("Find best mode-id=%d : %dx%d%c%f",\
+                mode.id(),        \
                 mode.h_display(),mode.v_display(), \
                 (flags & DRM_MODE_FLAG_INTERLACE) > 0 ? 'c' : 'p', mode.v_refresh())
 
@@ -79,108 +78,108 @@ DrmConnector::DrmConnector(DrmDevice *drm, drmModeConnectorPtr c,
 int DrmConnector::Init() {
   int ret = drm_->GetConnectorProperty(*this, "DPMS", &dpms_property_);
   if (ret) {
-    ALOGE("Could not get DPMS property\n");
+    HWC2_ALOGE("Could not get DPMS property\n");
     return ret;
   }
   ret = drm_->GetConnectorProperty(*this, "CRTC_ID", &crtc_id_property_);
   if (ret) {
-    ALOGE("Could not get CRTC_ID property\n");
+    HWC2_ALOGE("Could not get CRTC_ID property\n");
     return ret;
   }
   if (writeback()) {
     ret = drm_->GetConnectorProperty(*this, "WRITEBACK_PIXEL_FORMATS",
                                      &writeback_pixel_formats_);
     if (ret) {
-      ALOGE("Could not get WRITEBACK_PIXEL_FORMATS for %s", cUniqueName_);
+      HWC2_ALOGE("Could not get WRITEBACK_PIXEL_FORMATS for %s", cUniqueName_);
       return ret;
     }
     ret = drm_->GetConnectorProperty(*this, "WRITEBACK_FB_ID",
                                      &writeback_fb_id_);
     if (ret) {
-      ALOGE("Could not get WRITEBACK_FB_ID for %s", cUniqueName_);
+      HWC2_ALOGE("Could not get WRITEBACK_FB_ID for %s", cUniqueName_);
       return ret;
     }
     ret = drm_->GetConnectorProperty(*this, "WRITEBACK_OUT_FENCE_PTR",
                                      &writeback_out_fence_);
     if (ret) {
-      ALOGE("Could not get WRITEBACK_OUT_FENCE_PTR for %s", cUniqueName_);
+      HWC2_ALOGE("Could not get WRITEBACK_OUT_FENCE_PTR for %s", cUniqueName_);
       return ret;
     }
   }
 
   ret = drm_->GetConnectorProperty(*this, "brightness", &brightness_id_property_);
   if (ret)
-    ALOGW("Could not get brightness property\n");
+    HWC2_ALOGW("Could not get brightness property\n");
 
   ret = drm_->GetConnectorProperty(*this, "contrast", &contrast_id_property_);
   if (ret)
-    ALOGW("Could not get contrast property\n");
+    HWC2_ALOGW("Could not get contrast property\n");
 
   ret = drm_->GetConnectorProperty(*this, "saturation", &saturation_id_property_);
   if (ret)
-    ALOGW("Could not get saturation property\n");
+    HWC2_ALOGW("Could not get saturation property\n");
 
   ret = drm_->GetConnectorProperty(*this, "hue", &hue_id_property_);
   if (ret)
-    ALOGW("Could not get hue property\n");
+    HWC2_ALOGW("Could not get hue property\n");
 
   ret = drm_->GetConnectorProperty(*this, "HDR_OUTPUT_METADATA", &hdr_metadata_property_);
   if (ret)
-    ALOGW("Could not get hdr output metadata property\n");
+    HWC2_ALOGW("Could not get hdr output metadata property\n");
 
   ret = drm_->GetConnectorProperty(*this, "HDR_PANEL_METADATA", &hdr_panel_property_);
   if (ret)
-    ALOGW("Could not get hdr panel metadata property\n");
+    HWC2_ALOGW("Could not get hdr panel metadata property\n");
 
   // Kernel version 5.10 starts using new attribute definitions Colorspace
   ret = drm_->GetConnectorProperty(*this, "Colorspace", &colorspace_property_);
   if (ret){
-    ALOGW("Could not get Colorspace property, try to get hdmi_output_colorimetry property.\n");
+    HWC2_ALOGW("Could not get Colorspace property, try to get hdmi_output_colorimetry property.\n");
     // Before Kernel version 5.10 starts using old attribute definitions hdmi_output_colorimetry
     ret = drm_->GetConnectorProperty(*this, "hdmi_output_colorimetry", &colorspace_property_);
     if(ret){
-      ALOGW("Could not get hdmi_output_colorimetry property.\n");
+      HWC2_ALOGW("Could not get hdmi_output_colorimetry property.\n");
     }
   }
 
   // Kernel version 5.10 starts using new attribute definitions color_format
   ret = drm_->GetConnectorProperty(*this, "color_format", &color_format_property_);
   if (ret) {
-    ALOGW("Could not get color_format property, try to get hdmi_output_format property.\n");
+    HWC2_ALOGW("Could not get color_format property, try to get hdmi_output_format property.\n");
     // Before Kernel version 5.10 using old attribute definitions hdmi_output_format
     ret = drm_->GetConnectorProperty(*this, "hdmi_output_format", &color_format_property_);
     if(ret){
-      ALOGW("Could not get hdmi_output_format property.\n");
+      HWC2_ALOGW("Could not get hdmi_output_format property.\n");
     }
   }
 
   // Kernel version 5.10 starts using new attribute definitions color_depth
   ret = drm_->GetConnectorProperty(*this, "color_depth", &color_depth_property_);
   if (ret) {
-    ALOGW("Could not get color_depth property, try to get hdmi_output_depth\n");
+    HWC2_ALOGW("Could not get color_depth property, try to get hdmi_output_depth\n");
     // Before Kernel version 5.10 using old attribute definitions hdmi_output_depth
     ret = drm_->GetConnectorProperty(*this, "hdmi_output_depth", &color_depth_property_);
     if(ret){
-      ALOGW("Could not get hdmi_output_depth property\n");
+      HWC2_ALOGW("Could not get hdmi_output_depth property\n");
     }
   }
 
   // Kernel version 5.10 to get color_format_caps
   ret = drm_->GetConnectorProperty(*this, "color_format_caps", &color_format_caps_property_);
   if (ret) {
-    ALOGW("Could not get hdmi_output_format property\n");
+    HWC2_ALOGW("Could not get hdmi_output_format property\n");
   }
 
   // Kernel version 5.10 to get color_depth_caps
   ret = drm_->GetConnectorProperty(*this, "color_depth_caps", &color_depth_caps_property_);
   if (ret) {
-   ALOGW("Could not get hdmi_output_depth property\n");
+   HWC2_ALOGW("Could not get hdmi_output_depth property\n");
   }
 
   unique_id_=0;
   ret = drm_->GetConnectorProperty(*this, "CONNECTOR_ID", &connector_id_property_);
   if (ret) {
-    ALOGW("Could not get CONNECTOR_ID property\n");
+    HWC2_ALOGW("Could not get CONNECTOR_ID property\n");
   } else {
     std::tie(ret,unique_id_) = connector_id_property_.value();
   }
@@ -207,7 +206,7 @@ int DrmConnector::Init() {
   // Update Baseparameter Info
   ret = drm_->UpdateConnectorBaseInfo(type_,unique_id_,&baseparameter_);
   if(ret){
-    ALOGI("UpdateConnectorBaseInfo fail, the device may not have a baseparameter.");
+    HWC2_ALOGI("UpdateConnectorBaseInfo fail, the device may not have a baseparameter.");
     baseparameter_ready_=false;
   } else {
     baseparameter_ready_=true;
@@ -219,12 +218,12 @@ int DrmConnector::Init() {
   bSplitMode_=false;
   ret = drm_->GetConnectorProperty(*this, "USER_SPLIT_MODE", &split_mode_property_);
   if (ret) {
-    ALOGW("Could not get USER_SPLIT_MODE property\n");
+    HWC2_ALOGW("Could not get USER_SPLIT_MODE property\n");
   } else {
     std::tie(ret,bSplitMode_) = split_mode_property_.value();
   }
 
-  ALOGI("Init for %s complete", cUniqueName_);
+  HWC2_ALOGI("Init for %s complete", cUniqueName_);
   return 0;
 }
 
@@ -293,7 +292,7 @@ int DrmConnector::UpdateModes() {
 
   drmModeConnectorPtr c = drmModeGetConnector(fd, id_);
   if (!c) {
-    ALOGE("Failed to get connector for %s", cUniqueName_);
+    HWC2_ALOGE("Failed to get connector for %s", cUniqueName_);
     return -ENODEV;
   }
 
@@ -432,7 +431,7 @@ int DrmConnector::UpdateDisplayMode(int display_id, int update_base_timeline){
   snprintf(resolution_property,PROPERTY_VALUE_MAX,"persist.vendor.resolution.%s",cUniqueName_);
   property_get(resolution_property, resolution_value, "Unknown");
 
-  ALOGD("%s():%d, display=%d %s=%s",__FUNCTION__,__LINE__,display_id,resolution_property,resolution_value);
+  HWC2_ALOGD("display=%d %s=%s",display_id,resolution_property,resolution_value);
 
   if(!strcmp(resolution_value,"Unknown")){
     if(display_id == HWC_DISPLAY_PRIMARY){
@@ -440,12 +439,12 @@ int DrmConnector::UpdateDisplayMode(int display_id, int update_base_timeline){
     } else {
       property_get("persist.vendor.resolution.aux", resolution_value, "Unknown");
     }
-    ALOGD("%s():%d, display=%d persist.vendor.resolution.%s=%s",__FUNCTION__,__LINE__,display_id,
+    HWC2_ALOGD("display=%d persist.vendor.resolution.%s=%s",display_id,
           display_id == HWC_DISPLAY_PRIMARY ? "main" : "aux",resolution_value);
   }
 
   if(strcmp(resolution_value,"Unknown") != 0){
-    ALOGI("%s():%d, resolution_value=%s",__FUNCTION__,__LINE__,resolution_value);
+    HWC2_ALOGI("resolution_value=%s",resolution_value);
     int len = sscanf(resolution_value, "%dx%d@%f-%d-%d-%d-%d-%d-%d-%x-%d",
                      &width, &height, &vrefresh, &hsync_start,
                      &hsync_end, &htotal, &vsync_start,&vsync_end,
@@ -493,12 +492,12 @@ int DrmConnector::UpdateDisplayMode(int display_id, int update_base_timeline){
   } else { // resolution_value is Unknown
 #if USE_BASEPARAMETER
     if(baseparameter_ready_ && !strcmp(resolution_value,"Unknown")){
-      ALOGI("%s():%d, can't find suitable Resolution Property, try to use Baseparameter.",__FUNCTION__,__LINE__);
+      HWC2_ALOGI("can't find suitable Resolution Property, try to use Baseparameter.");
       if(update_base_timeline != iTimeline_){
         iTimeline_ = update_base_timeline;
         int ret = drm_->UpdateConnectorBaseInfo(type_,unique_id_,&baseparameter_);
         if(ret){
-          ALOGW("%s():%d,UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",__FUNCTION__,__LINE__);
+          HWC2_ALOGW("UpdateConnectorBaseInfo fail, the device may not have a baseparameter.");
         }
       }
       width       = baseparameter_.screen_info[0].resolution.hdisplay;
@@ -557,7 +556,7 @@ int DrmConnector::UpdateDisplayMode(int display_id, int update_base_timeline){
     return 0;
   }
 
-  ALOGE("Error: Should not get here display=%d %s %d\n", display_id, __FUNCTION__, __LINE__);
+  HWC2_ALOGE("Error: Should not get here display=%d %s %d\n", display_id);
   DrmMode mode;
   set_best_mode(mode);
 
@@ -638,7 +637,7 @@ int DrmConnector::GetSuitableMode(int display_id, uint64_t max_width, uint64_t d
     return 0;
   }
 
-  ALOGE("Error: Should not get here display=%d %s %d\n", display_id, __FUNCTION__, __LINE__);
+  HWC2_ALOGE("Error: Should not get here display=%d %s %d\n", display_id);
   DrmMode mode;
   set_best_mode(mode);
 
@@ -662,7 +661,7 @@ int DrmConnector::SetDisplayModeInfo(int display_id) {
     baseparameter_.screen_info[0].resolution.clock = mode.clock();
     ret = drm_->SetScreenInfo(type_,unique_id_,0,baseparameter_.screen_info);
     if(ret){
-      ALOGW("%s():%d,display-id=%d %s SetScreenInfo fail!",__FUNCTION__,__LINE__,display_id,cUniqueName_);
+      HWC2_ALOGW("display-id=%d %s SetScreenInfo fail!",display_id,cUniqueName_);
       return ret;
     }
   }
@@ -676,7 +675,7 @@ int DrmConnector::UpdateOverscan(int display_id, char *overscan_value){
   snprintf(overscan_property,PROPERTY_VALUE_MAX,"persist.vendor.overscan.%s",cUniqueName_);
   property_get(overscan_property, overscan_value, "Unknown");
 
-  // ALOGI("%s():%d, display=%d %s=%s",__FUNCTION__,__LINE__,display_id,overscan_property,overscan_value);
+  // HWC2_ALOGI("display=%d %s=%s",display_id,overscan_property,overscan_value);
 
   if(!strcmp(overscan_value,"Unknown")){
     if(display_id == HWC_DISPLAY_PRIMARY){
@@ -684,7 +683,7 @@ int DrmConnector::UpdateOverscan(int display_id, char *overscan_value){
     } else {
       property_get("persist.vendor.overscan.aux", overscan_value, "Unknown");
     }
-    // ALOGI("%s():%d, display=%d persist.vendor.overscan.%s=%s",__FUNCTION__,__LINE__,display_id,
+    // HWC2_ALOGI("display=%d persist.vendor.overscan.%s=%s",display_id,
     //       display_id == HWC_DISPLAY_PRIMARY ? "main" : "aux", overscan_value);
   }
   return 0;
@@ -704,14 +703,14 @@ int DrmConnector::UpdateBCSH(int display_id, int update_base_timeline){
   GET_BCSH_PROPERTY_VALUE(display_id, "persist.vendor.hue.%s",        cUniqueName_, hue);
 
   if(!exist_suitable_property && baseparameter_ready_){
-    ALOGI("%s():%d, %s can't find suitable BCSH Property, try to use Baseparameter.",
-          __FUNCTION__,__LINE__,cUniqueName_);
+    HWC2_ALOGI("%s can't find suitable BCSH Property, try to use Baseparameter.",
+          cUniqueName_);
     if(update_base_timeline != iTimeline_){
       iTimeline_ = update_base_timeline;
       int ret = drm_->UpdateConnectorBaseInfo(type_,unique_id_,&baseparameter_);
       if(ret){
-        ALOGW("%s():%d,%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
-        __FUNCTION__,__LINE__,cUniqueName_);
+        HWC2_ALOGW("%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
+        cUniqueName_);
       }
     }
     brightness = baseparameter_.bcsh_info.brightness;
@@ -720,13 +719,13 @@ int DrmConnector::UpdateBCSH(int display_id, int update_base_timeline){
     hue        = baseparameter_.bcsh_info.hue;
   }
 
-  ALOGI("%s():%d, %s BCSH=[%d,%d,%d,%d]",__FUNCTION__,__LINE__,cUniqueName_,brightness, contrast, saturation, hue);
+  HWC2_ALOGI("%s BCSH=[%d,%d,%d,%d]",cUniqueName_,brightness, contrast, saturation, hue);
 
   if(uBrightness_ != brightness || uContrast_ != contrast ||
      uSaturation_ != saturation || uHue_ != hue){
     drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
     if (!pset) {
-      ALOGE("Failed to allocate property set");
+      HWC2_ALOGE("Failed to allocate property set");
       return -ENOMEM;
     }
     DRM_ATOMIC_ADD_PROP(id(), brightness_id_property().id(),brightness > 100 ? 100 : brightness)
@@ -737,7 +736,7 @@ int DrmConnector::UpdateBCSH(int display_id, int update_base_timeline){
     uint32_t flags = 0;
     ret = drmModeAtomicCommit(drm_->fd(), pset, flags, this);
     if (ret < 0) {
-      ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+      HWC2_ALOGE("Failed to commit pset ret=%d\n", ret);
       drmModeAtomicFree(pset);
       pset=NULL;
       return ret;
@@ -806,7 +805,7 @@ bool DrmConnector::ParseHdmiOutputFormat(char* strprop, int *format, int *depth)
         *depth = depth_30bit;
         return true;
     }
-    ALOGE("hdmi output format is invalid. [%s]", strprop);
+    HWC2_ALOGE("hdmi output format is invalid. [%s]", strprop);
     return false;
 }
 
@@ -844,19 +843,19 @@ int DrmConnector::UpdateOutputFormat(int display_id, int update_base_timeline){
   if(exist_suitable_property){
     ret = ParseHdmiOutputFormat(output_format_value, &color_format, &color_depth);
     if (ret == false) {
-      ALOGE("Get color fail! to use default ");
+      HWC2_ALOGE("Get color fail! to use default ");
       color_format = output_rgb;
       color_depth = depth_24bit;
     }
   }else if(baseparameter_ready_){
-    ALOGI("%s():%d, %s can't find suitable output format Property, try to use Baseparameter.",
-          __FUNCTION__,__LINE__,cUniqueName_);
+    HWC2_ALOGI("%s can't find suitable output format Property, try to use Baseparameter.",
+          cUniqueName_);
     if(update_base_timeline != iTimeline_){
       iTimeline_ = update_base_timeline;
       int ret = drm_->UpdateConnectorBaseInfo(type_,unique_id_,&baseparameter_);
       if(ret){
-        ALOGW("%s():%d,%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
-        __FUNCTION__,__LINE__,cUniqueName_);
+        HWC2_ALOGW("%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
+        cUniqueName_);
       }
     }
     color_format = baseparameter_.screen_info[0].format;
@@ -882,29 +881,29 @@ int DrmConnector::UpdateOutputFormat(int display_id, int update_base_timeline){
 
   drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
   if (!pset) {
-      ALOGE("%s():%d Failed to allocate property set", __FUNCTION__, __LINE__);
+      HWC2_ALOGE("Failed to allocate property set");
       return false;
   }
 
   if(need_change_format > 0) {
-    ALOGI("%s():%d %s change hdmi output format: %d", __FUNCTION__,__LINE__, cUniqueName_, color_format);
+    HWC2_ALOGI("%s change hdmi output format: %d", cUniqueName_, color_format);
     ret = drmModeAtomicAddProperty(pset, id(), color_format_property().id(), color_format);
     if (ret < 0) {
-      ALOGE("%s():%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_format_property().id(), id());
+      HWC2_ALOGE("Failed to add prop[%d] to [%d]", color_format_property().id(), id());
     }
   }
 
   if(need_change_depth > 0) {
-    ALOGI("%s():%d %s change hdmi output depth: %d", __FUNCTION__,__LINE__, cUniqueName_, color_depth);
+    HWC2_ALOGI("%s change hdmi output depth: %d", cUniqueName_, color_depth);
     ret = drmModeAtomicAddProperty(pset, id(), color_depth_property().id(), color_depth);
     if (ret < 0) {
-      ALOGE("%s():%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_depth_property().id(), id());
+      HWC2_ALOGE("Failed to add prop[%d] to [%d]", color_depth_property().id(), id());
     }
   }
 
   ret = drmModeAtomicCommit(drm_->fd(), pset, DRM_MODE_ATOMIC_ALLOW_MODESET, drm_);
   if (ret < 0) {
-    ALOGE("%s():%d %s Failed to commit! ret=%d", __FUNCTION__, __LINE__, cUniqueName_, ret);
+    HWC2_ALOGE("%s Failed to commit! ret=%d", cUniqueName_, ret);
   } else {
     uColorFormat_ = color_format;
     uColorDepth_ = color_depth;
@@ -950,17 +949,17 @@ int DrmConnector::UpdateOutputFormat(drmModeAtomicReqPtr pset){
   if(exist_suitable_property){
     ret = ParseHdmiOutputFormat(output_format_value, &color_format, &color_depth);
     if (ret == false) {
-      ALOGE("Get color fail! to use default ");
+      HWC2_ALOGE("Get color fail! to use default ");
       color_format = output_ycbcr_high_subsampling;
       color_depth = depth_24bit;
     }
   }else if(baseparameter_ready_){
-    ALOGI("%s():%d, %s can't find suitable output format Property, try to use Baseparameter.",
-          __FUNCTION__,__LINE__,cUniqueName_);
+    HWC2_ALOGI("%s can't find suitable output format Property, try to use Baseparameter.",
+          cUniqueName_);
     int ret = drm_->UpdateConnectorBaseInfo(type_,unique_id_,&baseparameter_);
     if(ret){
-      ALOGW("%s():%d,%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
-      __FUNCTION__,__LINE__,cUniqueName_);
+      HWC2_ALOGW("%s UpdateConnectorBaseInfo fail, the device may not have a baseparameter.",
+      cUniqueName_);
     }
     color_format = baseparameter_.screen_info[0].format;
     color_depth   = baseparameter_.screen_info[0].depthc;
@@ -969,16 +968,16 @@ int DrmConnector::UpdateOutputFormat(drmModeAtomicReqPtr pset){
     color_depth = depth_24bit;
   }
 
-  ALOGI("%s():%d %s change hdmi output format: %d", __FUNCTION__,__LINE__, cUniqueName_, color_format);
+  HWC2_ALOGI("%s change hdmi output format: %d", cUniqueName_, color_format);
   ret = drmModeAtomicAddProperty(pset, id(), color_format_property().id(), color_format);
   if (ret < 0) {
-    ALOGE("%s():%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_format_property().id(), id());
+    HWC2_ALOGE("Failed to add prop[%d] to [%d]", color_format_property().id(), id());
   }
 
-  ALOGI("%s():%d %s change hdmi output depth: %d", __FUNCTION__,__LINE__, cUniqueName_, color_depth);
+  HWC2_ALOGI("%s change hdmi output depth: %d", cUniqueName_, color_depth);
   ret = drmModeAtomicAddProperty(pset, id(), color_depth_property().id(), color_depth);
   if (ret < 0) {
-    ALOGE("%s():%d Failed to add prop[%d] to [%d]", __FUNCTION__, __LINE__, color_depth_property().id(), id());
+    HWC2_ALOGE("Failed to add prop[%d] to [%d]", color_depth_property().id(), id());
   }
 
   uColorFormat_ = color_format;
@@ -995,7 +994,7 @@ int DrmConnector::GetFramebufferInfo(int display_id, uint32_t *w, uint32_t *h, u
   snprintf(framebuffer_property,PROPERTY_VALUE_MAX,"persist.vendor.framebuffer.%s",cUniqueName_);
   property_get(framebuffer_property, framebuffer_value, "Unknown");
 
-  ALOGI("%s():%d, display=%d %s=%s",__FUNCTION__,__LINE__,display_id,framebuffer_property,framebuffer_value);
+  HWC2_ALOGI("display=%d %s=%s",display_id,framebuffer_property,framebuffer_value);
 
   if(!strcmp(framebuffer_value,"Unknown")){
     if(display_id == HWC_DISPLAY_PRIMARY){
@@ -1003,7 +1002,7 @@ int DrmConnector::GetFramebufferInfo(int display_id, uint32_t *w, uint32_t *h, u
     } else {
       property_get("persist.vendor.framebuffer.aux", framebuffer_value, "Unknown");
     }
-    ALOGI("%s():%d, display=%d persist.vendor.framebuffer.%s=%s",__FUNCTION__,__LINE__,display_id,
+    HWC2_ALOGI("display=%d persist.vendor.framebuffer.%s=%s",display_id,
           display_id == HWC_DISPLAY_PRIMARY ? "main" : "aux",framebuffer_value);
   }
 
@@ -1053,7 +1052,7 @@ void DrmConnector::set_current_mode(const DrmMode &mode) {
 void DrmConnector::SetDpmsMode(uint32_t dpms_mode) {
   int ret = drmModeConnectorSetProperty(drm_->fd(), id_, dpms_property_.id(), dpms_mode);
   if (ret) {
-    ALOGE("Failed to set dpms mode %d %d", ret, dpms_mode);
+    HWC2_ALOGE("Failed to set dpms mode %d %d", ret, dpms_mode);
     return;
   }
 }
@@ -1154,7 +1153,7 @@ int DrmConnector::switch_hdmi_hdr_mode(drmModeAtomicReqPtr pset,
                       id(),isSupportSt2084(),isSupportHLG(),input_colorspace);
 
   if (!pset) {
-      ALOGE("%s():%d Failed to allocate property set", __FUNCTION__, __LINE__);
+      HWC2_ALOGE("Failed to allocate property set");
       return -1;
   }
 
@@ -1254,7 +1253,7 @@ int DrmConnector::switch_hdmi_hdr_mode_by_medadata(drmModeAtomicReqPtr pset,
                       id(), is_10bit, isSupportSt2084(), isSupportHLG());
 
   if (!pset) {
-      ALOGE("%s():%d Failed to allocate property set", __FUNCTION__, __LINE__);
+      HWC2_ALOGE("Failed to allocate property set");
       return -1;
   }
 

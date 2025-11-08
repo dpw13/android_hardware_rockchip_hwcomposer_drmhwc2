@@ -86,7 +86,7 @@ int DrmHdrParser::Init(){
 int DrmHdrParser::InitNextHdr(){
     dovi_lib_handle = dlopen(DOVI_PARSER_LIB, RTLD_NOW);
     if (dovi_lib_handle == NULL) {
-        HWC2_ALOGD_IF_ERR("cat not open %s\n", DOVI_PARSER_LIB);
+        HWC2_ALOGE_IF_ERR("cat not open %s\n", DOVI_PARSER_LIB);
         return -1;
     } else {
         dovi_ops.init = (dovi_init_func)dlsym(dovi_lib_handle, "dovi_init");
@@ -96,7 +96,7 @@ int DrmHdrParser::InitNextHdr(){
         if(dovi_ops.init == NULL||
            dovi_ops.parser == NULL ||
            dovi_ops.destroy == NULL){
-          HWC2_ALOGD_IF_ERR("cat not dlsym init=%p parser=%p destroy=%p\n", dovi_ops.init,
+          HWC2_ALOGE_IF_ERR("cat not dlsym init=%p parser=%p destroy=%p\n", dovi_ops.init,
                                                                             dovi_ops.parser,
                                                                             dovi_ops.destroy);
           return -1;
@@ -111,14 +111,14 @@ int DrmHdrParser::InitVividHdr(){
 #ifdef VIVID_PARSER_USE_DLOPEN
     vivid_lib_handle = dlopen(VIVID_PARSER_LIB, RTLD_NOW);
     if (vivid_lib_handle == NULL) {
-        HWC2_ALOGD_IF_ERR("cat not open %s\n", VIVID_PARSER_LIB);
+        HWC2_ALOGE_IF_ERR("cat not open %s\n", VIVID_PARSER_LIB);
         return -1;
     } else {
         vivid_ops.parser = (vivid_parser_func)dlsym(vivid_lib_handle, "_Z10hdr_parserP22rk_hdr_parser_params_t");
         vivid_ops.parser_hdr = (hdr_format_parser_func)dlsym(vivid_lib_handle, "_Z17hdr_format_parserP22rk_hdr_parser_params_tP17rk_hdr_fmt_info_t");
         if(vivid_ops.parser  == NULL ||
            vivid_ops.parser_hdr == NULL){
-          HWC2_ALOGD_IF_ERR("cat not dlsym parser=%p parser_hdr=%p\n",
+          HWC2_ALOGE_IF_ERR("cat not dlsym parser=%p parser_hdr=%p\n",
                             vivid_ops.parser, vivid_ops.parser_hdr);
           return -1;
         }
@@ -192,7 +192,7 @@ void DrmHdrParser::NextHdrDestroyHandle(int display, uint32_t layer_id){
     }
   }
 
-  HWC2_ALOGD_IF_ERR("can't find suitable hdrParserHandle display=%d layer-id=%d",
+  HWC2_ALOGE_IF_ERR("can't find suitable hdrParserHandle display=%d layer-id=%d",
       display, layer_id);
 
   return;

@@ -80,14 +80,14 @@ DrmBaseparameter::~DrmBaseparameter(){
 int DrmBaseparameter::Init(){
   int ret = pthread_mutex_init(&lock_, NULL);
   if (ret) {
-    ALOGE("Failed to initialize drm compositor lock %d\n", ret);
+    HWC2_ALOGE("Failed to initialize drm compositor lock %d\n", ret);
     return ret;
   }
 
   if(api_.validate()){
-    ALOGI("DrmBaseparameter validate success!");
+    HWC2_ALOGI("DrmBaseparameter validate success!");
   } else {
-    ALOGI("DrmBaseparameter validate fail!");
+    HWC2_ALOGI("DrmBaseparameter validate fail!");
     return -1;
   }
 
@@ -108,11 +108,11 @@ int DrmBaseparameter::UpdateConnectorBaseInfo(unsigned int connector_type,
 
   int ret = api_.get_disp_info(connector_type,connector_id,info);
   if(ret){
-      ALOGE("%s():%d, get_disp_info returned %d for %s-%d",__FUNCTION__,__LINE__,ret, base_connector_type_str(connector_type), connector_id);
+      HWC2_ALOGE("get_disp_info returned %d for %s-%d",ret, base_connector_type_str(connector_type), connector_id);
       return ret;
   }
 
-  ALOGI("%s():%d, Update success! type=0x%x, id=%d",__FUNCTION__,__LINE__,connector_type,connector_id);
+  HWC2_ALOGI("Update success! type=0x%x, id=%d",connector_type,connector_id);
 
   String8 output;
   // Dump Screen Info
@@ -137,7 +137,7 @@ int DrmBaseparameter::UpdateConnectorBaseInfo(unsigned int connector_type,
   output.appendFormat("     GAMMA: Size=%d\n",info->gamma_lut_data.size);
   output.appendFormat("     3DLUT: Size=%d\n",info->cubic_lut_data.size);
 
-  ALOGI("%s",output.c_str());
+  HWC2_ALOGI("%s",output.c_str());
   return 0;
 }
 
@@ -154,7 +154,7 @@ int DrmBaseparameter::DumpConnectorBaseInfo(unsigned int connector_type,
 
   int ret = api_.get_disp_info(connector_type,connector_id,info);
   if(ret){
-      ALOGE("%s():%d, get_disp_info returned %d for %s-%d",__FUNCTION__,__LINE__,ret, base_connector_type_str(connector_type), connector_id);
+      HWC2_ALOGE("get_disp_info returned %d for %s-%d",ret, base_connector_type_str(connector_type), connector_id);
       return ret;
   }
 
@@ -181,7 +181,7 @@ int DrmBaseparameter::DumpConnectorBaseInfo(unsigned int connector_type,
   output.appendFormat("     GAMMA: Size=%d\n",info->gamma_lut_data.size);
   output.appendFormat("     3DLUT: Size=%d\n",info->cubic_lut_data.size);
 
-  ALOGI("%s",output.c_str());
+  HWC2_ALOGI("%s",output.c_str());
   return 0;
 }
 
@@ -199,11 +199,11 @@ int DrmBaseparameter::SetScreenInfo(unsigned int connector_type,
 
   int ret = api_.set_screen_info(connector_type,connector_id,0,info);
   if(ret){
-      ALOGE("%s():%d, set_screen_info returned %d for %s-%d",__FUNCTION__,__LINE__,ret, base_connector_type_str(connector_type), connector_id);
+      HWC2_ALOGE("set_screen_info returned %d for %s-%d",ret, base_connector_type_str(connector_type), connector_id);
       return ret;
   }
 
-  ALOGI("%s():%d Success! type=0x%x, id=%d",__FUNCTION__,__LINE__,connector_type,connector_id);
+  HWC2_ALOGI("Success! type=0x%x, id=%d",connector_type,connector_id);
 
   String8 output;
   // Dump Screen Info
@@ -218,7 +218,7 @@ int DrmBaseparameter::SetScreenInfo(unsigned int connector_type,
                       info[index].resolution.vsync_start,info[index].resolution.vsync_end,
                       info[index].resolution.vtotal,info[index].resolution.flags,
                       info[index].resolution.clock);
-  ALOGI("%s",output.c_str());
+  HWC2_ALOGI("%s",output.c_str());
   return ret;
 }
 }

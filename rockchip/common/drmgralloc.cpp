@@ -60,7 +60,7 @@ DrmGralloc::DrmGralloc(){
   int ret = hw_get_module(GRALLOC_HARDWARE_MODULE_ID,
                          (const hw_module_t **)&gralloc_);
   if(ret)
-    ALOGE("hw_get_module fail");
+    HWC2_ALOGE("hw_get_module fail");
 #endif
 }
 
@@ -77,7 +77,7 @@ int DrmGralloc::importBuffer(buffer_handle_t rawHandle, buffer_handle_t* outHand
   int err = gralloc4::importBuffer(rawHandle, outHandle);
   if (err != android::OK)
   {
-      ALOGE("Failed to import buffer, err : %d", err);
+      HWC2_ALOGE("Failed to import buffer, err : %d", err);
       return -1;
   }
   return err;
@@ -85,7 +85,7 @@ int DrmGralloc::importBuffer(buffer_handle_t rawHandle, buffer_handle_t* outHand
   int ret = 0;
   native_handle_t* copy_handle = native_handle_clone(rawHandle);
   if(copy_handle == NULL){
-      ALOGE("%s : native_handle_clone fail, handle=%p", __FUNCTION__, rawHandle);
+      HWC2_ALOGE("native_handle_clone fail, handle=%p", rawHandle);
       return -1;
   }
 
@@ -98,7 +98,7 @@ int DrmGralloc::importBuffer(buffer_handle_t rawHandle, buffer_handle_t* outHand
   {
       native_handle_close(copy_handle);
       native_handle_delete(copy_handle);
-      ALOGE("%s:cann't import handle=%p.", __FUNCTION__, rawHandle);
+      HWC2_ALOGE("can't import handle=%p.", rawHandle);
       return -1;
   }
 
@@ -116,7 +116,7 @@ int DrmGralloc::freeBuffer(buffer_handle_t handle)
   int err = gralloc4::freeBuffer(handle);
   if (err != android::OK)
   {
-      ALOGE("Failed to get buffer width, err : %d", err);
+      HWC2_ALOGE("Failed to get buffer width, err : %d", err);
       return -1;
   }
   return err;
@@ -131,7 +131,7 @@ int DrmGralloc::freeBuffer(buffer_handle_t handle)
 
   if(ret != 0)
   {
-      ALOGE("%s:cann't import handle=%p.", __FUNCTION__, handle);
+      HWC2_ALOGE("can't import handle=%p.", handle);
       return -1;
   }
 
@@ -160,7 +160,7 @@ int DrmGralloc::hwc_get_handle_width(buffer_handle_t hnd)
     int err = gralloc4::get_width(hnd, &width);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer width, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer width, err : %d", err);
         return -1;
     }
 
@@ -177,7 +177,7 @@ int DrmGralloc::hwc_get_handle_width(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     return width;
@@ -192,7 +192,7 @@ int DrmGralloc::hwc_get_handle_height(buffer_handle_t hnd)
     int err = gralloc4::get_height(hnd, &height);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer height, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer height, err : %d", err);
         return -1;
     }
 
@@ -209,7 +209,7 @@ int DrmGralloc::hwc_get_handle_height(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     return height;
@@ -224,7 +224,7 @@ int DrmGralloc::hwc_get_handle_stride(buffer_handle_t hnd)
     int err = gralloc4::get_pixel_stride(hnd, &pixel_stride);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer pixel_stride, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer pixel_stride, err : %d", err);
         return -1;
     }
 
@@ -241,7 +241,7 @@ int DrmGralloc::hwc_get_handle_stride(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     return stride;
@@ -255,7 +255,7 @@ int DrmGralloc::hwc_get_handle_height_stride(buffer_handle_t hnd){
     int err = gralloc4::get_height_stride(hnd, &height_stride);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer pixel_stride, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer pixel_stride, err : %d", err);
         return -1;
     }
 
@@ -272,7 +272,7 @@ int DrmGralloc::hwc_get_handle_height_stride(buffer_handle_t hnd){
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     return height;
@@ -287,7 +287,7 @@ int DrmGralloc::hwc_get_handle_byte_stride_workround(buffer_handle_t hnd)
     int err = gralloc4::get_byte_stride_workround(hnd, &byte_stride);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer byte_stride, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer byte_stride, err : %d", err);
         return -1;
     }
 
@@ -304,7 +304,7 @@ int DrmGralloc::hwc_get_handle_byte_stride_workround(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     // Kernel 4.19 存在需要 workaround 的逻辑
@@ -314,12 +314,12 @@ int DrmGralloc::hwc_get_handle_byte_stride_workround(buffer_handle_t hnd)
         if(format == HAL_PIXEL_FORMAT_YUV420_8BIT_I
             || format == HAL_PIXEL_FORMAT_YUV420_10BIT_I
             || format == HAL_PIXEL_FORMAT_Y210){
-            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %d => %d",
-                      __FUNCTION__,__LINE__,byte_stride,byte_stride * 2 / 3);
+            HWC2_ALOGD_IF_DEBUG("vop driver workround: byte stride %d => %d",
+                      byte_stride,byte_stride * 2 / 3);
             byte_stride = byte_stride * 2 / 3;
         }else if(format == HAL_PIXEL_FORMAT_YCBCR_422_I){
-            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %d => %d",
-                      __FUNCTION__,__LINE__,byte_stride, byte_stride / 2);
+            HWC2_ALOGD_IF_DEBUG("vop driver workround: byte stride %d => %d",
+                      byte_stride, byte_stride / 2);
             byte_stride = byte_stride / 2;
         }
       }
@@ -336,7 +336,7 @@ int DrmGralloc::hwc_get_handle_byte_stride(buffer_handle_t hnd)
     int err = gralloc4::get_byte_stride(hnd, &byte_stride);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer byte_stride, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer byte_stride, err : %d", err);
         return -1;
     }
 
@@ -353,7 +353,7 @@ int DrmGralloc::hwc_get_handle_byte_stride(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     // Kernel 4.19 存在需要 workaround 的逻辑
@@ -363,12 +363,12 @@ int DrmGralloc::hwc_get_handle_byte_stride(buffer_handle_t hnd)
         if(format == HAL_PIXEL_FORMAT_YUV420_8BIT_I
             || format == HAL_PIXEL_FORMAT_YUV420_10BIT_I
             || format == HAL_PIXEL_FORMAT_Y210){
-            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %d => %d",
-                      __FUNCTION__,__LINE__,byte_stride,byte_stride * 2 / 3);
+            HWC2_ALOGD_IF_DEBUG("vop driver workround: byte stride %d => %d",
+                      byte_stride,byte_stride * 2 / 3);
             byte_stride = byte_stride * 2 / 3;
         }else if(format == HAL_PIXEL_FORMAT_YCBCR_422_I){
-            ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %d => %d",
-                      __FUNCTION__,__LINE__,byte_stride, byte_stride / 2);
+            HWC2_ALOGD_IF_DEBUG("vop driver workround: byte stride %d => %d",
+                      byte_stride, byte_stride / 2);
             byte_stride = byte_stride / 2;
         }
       }
@@ -385,7 +385,7 @@ int DrmGralloc::hwc_get_handle_format(buffer_handle_t hnd)
     int err = gralloc4::get_format_requested(hnd, &format_requested);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer format_requested, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer format_requested, err : %d", err);
         return -1;
     }
 
@@ -403,7 +403,7 @@ int DrmGralloc::hwc_get_handle_format(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     return format;
@@ -418,7 +418,7 @@ uint64_t DrmGralloc::hwc_get_handle_usage(buffer_handle_t hnd)
     int err = gralloc4::get_usage(hnd, &usage);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer usage, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer usage, err : %d", err);
         return -1;
     }
 
@@ -435,7 +435,7 @@ uint64_t DrmGralloc::hwc_get_handle_usage(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     return (uint64_t)usage;
@@ -450,7 +450,7 @@ int DrmGralloc::hwc_get_handle_size(buffer_handle_t hnd)
     int err = gralloc4::get_allocation_size(hnd, &allocation_size);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer allocation_size, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer allocation_size, err : %d", err);
         return -1;
     }
 
@@ -467,7 +467,7 @@ int DrmGralloc::hwc_get_handle_size(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     return size;
@@ -516,7 +516,7 @@ int DrmGralloc::hwc_get_handle_primefd(buffer_handle_t hnd)
     int err = gralloc4::get_share_fd(hnd, &share_fd);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer share_fd, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer share_fd, err : %d", err);
         return -1;
     }
 
@@ -533,7 +533,7 @@ int DrmGralloc::hwc_get_handle_primefd(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     return fd;
@@ -546,7 +546,7 @@ int DrmGralloc::hwc_get_handle_name(buffer_handle_t hnd, std::string &name){
     int err = gralloc4::get_name(hnd, name);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer share_fd, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer share_fd, err : %d", err);
         return -1;
     }
 
@@ -566,7 +566,7 @@ int DrmGralloc::hwc_get_handle_name(buffer_handle_t hnd, std::string &name){
 
     if(ret != 0)
     {
-        HWC2_ALOGE("cann't get value from gralloc");
+        HWC2_ALOGE("can't get value from gralloc");
         return ret;
     }
     std::string layer_name(rk_ashmem.LayerName, maxLayerNameLength);
@@ -582,7 +582,7 @@ int DrmGralloc::hwc_get_handle_buffer_id(buffer_handle_t hnd, uint64_t *buffer_i
     int err = gralloc4::get_buffer_id(hnd, buffer_id);
     if (err != android::OK)
     {
-        ALOGE("Failed to get buffer share_fd, err : %d", err);
+        HWC2_ALOGE("Failed to get buffer share_fd, err : %d", err);
         return -1;
     }
 
@@ -602,7 +602,7 @@ int DrmGralloc::hwc_get_handle_buffer_id(buffer_handle_t hnd, uint64_t *buffer_i
 
 	if(ret != 0)
 	{
-		ALOGE("%s: cann't get buffer_id", __FUNCTION__);
+		HWC2_ALOGE("can't get buffer_id");
 	}
   return -1;
 #endif
@@ -625,7 +625,7 @@ uint32_t DrmGralloc::hwc_get_handle_phy_addr(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     return phy_addr;
@@ -651,11 +651,11 @@ uint64_t DrmGralloc::hwc_get_handle_format_modifier(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     if((internal_format & MALI_GRALLOC_INTFMT_EXT_MASK) == MALI_GRALLOC_INTFMT_AFBC_BASIC){
-      ALOGI("%s: intfmt_afbc flag set", __FUNCTION__);
+      HWC2_ALOGI("intfmt_afbc flag set");
       return DRM_FORMAT_MOD_ARM_AFBC(AFBC_FORMAT_MOD_BLOCK_SIZE_16x16);
     }
 
@@ -681,7 +681,7 @@ uint32_t DrmGralloc::hwc_get_handle_fourcc_format(buffer_handle_t hnd)
 
     if(ret != 0)
     {
-        ALOGE("%s:cann't get value from gralloc", __FUNCTION__);
+        HWC2_ALOGE("can't get value from gralloc");
     }
 
     return hwc_get_fourcc_from_hal_format(format);
@@ -692,7 +692,7 @@ int DrmGralloc::hwc_get_handle_plane_bytes_stride(buffer_handle_t hnd, std::vect
 #if USE_GRALLOC_4
     int ret = gralloc4::get_plane_bytes_tride(hnd, byte_strides);
     if(ret){
-      ALOGE("%s: fail to get plane_bytes_stride( buffer, ret : %d",  __FUNCTION__, ret);
+      HWC2_ALOGE("fail to get plane_bytes_stride( buffer, ret : %d", ret);
       return ret;
     }
     return ret;
@@ -709,7 +709,7 @@ void* DrmGralloc::hwc_get_handle_lock(buffer_handle_t hnd, int width, int height
   int ret = gralloc4::lock(hnd,GRALLOC_USAGE_SW_READ_MASK,0,0,width,height,(void **)&cpu_addr);
   if(ret != 0)
   {
-    ALOGE("%s: fail to lock buffer, ret : %d",  __FUNCTION__, ret);
+    HWC2_ALOGE("fail to lock buffer, ret : %d", ret);
   }
 #else // #if USE_GRALLOC_4
   if(gralloc_)
@@ -802,7 +802,7 @@ uint32_t DrmGralloc::hwc_get_fourcc_from_hal_format(int hal_format){
     // case HAL_PIXEL_FORMAT_Y210:           // MALI_GRALLOC_FORMAT_INTERNAL_Y210
     //   return DRM_FORMAT_Y210;
     default:
-      ALOGE("Cannot convert hal format to drm format %u, use default format RGBA8888", hal_format);
+      HWC2_ALOGE("Cannot convert hal format to drm format %u, use default format RGBA8888", hal_format);
       return HAL_PIXEL_FORMAT_BGRA_8888;
   }
 
@@ -874,7 +874,7 @@ int64_t DrmGralloc::hwc_get_offset_of_dynamic_hdr_metadata(buffer_handle_t hnd){
 
 	if(ret != 0)
 	{
-		ALOGE("%s: cann't get dynamic_hdr_metadata", __FUNCTION__);
+		HWC2_ALOGE("can't get dynamic_hdr_metadata");
 	}
 #endif
   return offset;

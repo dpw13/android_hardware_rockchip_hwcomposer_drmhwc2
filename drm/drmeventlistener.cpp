@@ -38,7 +38,7 @@ DrmEventListener::DrmEventListener(DrmDevice *drm)
 int DrmEventListener::Init() {
   uevent_fd_.Set(socket(PF_NETLINK, SOCK_DGRAM, NETLINK_KOBJECT_UEVENT));
   if (uevent_fd_.get() < 0) {
-    ALOGE("Failed to open uevent socket %d", uevent_fd_.get());
+    HWC2_ALOGE("Failed to open uevent socket %d", uevent_fd_.get());
     return uevent_fd_.get();
   }
 
@@ -50,7 +50,7 @@ int DrmEventListener::Init() {
 
   int ret = bind(uevent_fd_.get(), (struct sockaddr *)&addr, sizeof(addr));
   if (ret) {
-    ALOGE("Failed to bind uevent socket %d", -errno);
+    HWC2_ALOGE("Failed to bind uevent socket %d", -errno);
     return -errno;
   }
 
@@ -98,14 +98,14 @@ void DrmEventListener::UEventHandler() {
   if (!ret)
     timestamp = ts.tv_sec * 1000 * 1000 * 1000 + ts.tv_nsec;
   else
-    ALOGE("Failed to get monotonic clock on hotplug %d", ret);
+    HWC2_ALOGE("Failed to get monotonic clock on hotplug %d", ret);
 
   while (true) {
     ret = read(uevent_fd_.get(), &buffer, sizeof(buffer));
     if (ret == 0) {
       return;
     } else if (ret < 0) {
-      ALOGE("Got error reading uevent %d", ret);
+      HWC2_ALOGE("Got error reading uevent %d", ret);
       return;
     }
 

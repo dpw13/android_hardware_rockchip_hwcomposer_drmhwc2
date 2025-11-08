@@ -74,7 +74,7 @@ void DrmCompositorWorker::Routine() {
           kWaitTimeOut_ = kWaitTimeOut_ * 2 > 500000000LL? 500000000LL : kWaitTimeOut_ * 2;
           return;
         default:
-          ALOGE("Failed to wait for signal, %d", wait_ret);
+          HWC2_ALOGE("Failed to wait for signal, %d", wait_ret);
           return;
       }
     }
@@ -84,6 +84,6 @@ void DrmCompositorWorker::Routine() {
 
   ret = compositor_->Composite();
   if (ret)
-    ALOGE("Failed to composite! %d", ret);
+    HWC2_ALOGE("Failed to composite! %d", ret);
 }
 }

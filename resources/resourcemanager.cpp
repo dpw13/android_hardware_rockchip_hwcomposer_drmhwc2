@@ -78,18 +78,18 @@ int ResourceManager::Init(DrmHwcTwo *hwc2) {
   hwc2_ = hwc2;
   int ret = AddDrmDevice();
   if(ret){
-    ALOGE("Failed to AddDrmDevice ");
+    HWC2_ALOGE("Failed to AddDrmDevice ");
   }
 
   if (!num_displays_) {
-    ALOGE("Failed to initialize any displays");
+    HWC2_ALOGE("Failed to initialize any displays");
     return ret ? -EINVAL : ret;
   }
 
 
   fb0_fd = open("/dev/graphics/fb0", O_RDWR, 0);
   if(fb0_fd < 0){
-    ALOGE("Open fb0 fail in %s",__FUNCTION__);
+    HWC2_ALOGE("Open fb0 fail");
   }
 
   DrmDevice *drm = drms_.front().get();
@@ -101,7 +101,7 @@ int ResourceManager::Init(DrmHwcTwo *hwc2) {
 
   displays_ = drm->GetDisplays();
   if(displays_.size() == 0){
-    ALOGE("Failed to initialize any displays");
+    HWC2_ALOGE("Failed to initialize any displays");
     return ret ? -EINVAL : ret;
   }
 
@@ -131,7 +131,7 @@ int ResourceManager::AddDrmDevice() {
   std::shared_ptr<Importer> importer;
   importer.reset(Importer::CreateInstance(drm.get()));
   if (!importer) {
-    ALOGE("Failed to create importer instance");
+    HWC2_ALOGE("Failed to create importer instance");
     return -ENODEV;
   }
   importers_.push_back(std::move(importer));
@@ -680,7 +680,7 @@ int ResourceManager::SwapWBBuffer(uint64_t frame_no){
     if(mFinishBufferQueue_.size() > (WB_BUFFERQUEUE_MAX_SIZE - 1)){
       auto last_buffer_pair = mFinishBufferQueue_.begin();
       mFinishBufferQueue_.erase(last_buffer_pair);
-      HWC2_ALOGD_IF_WARN("WB: lost frame_no=%" PRIu64 " id=%" PRIu64 " queue.size=%zu" ,
+      HWC2_ALOGW_IF_WARN("WB: lost frame_no=%" PRIu64 " id=%" PRIu64 " queue.size=%zu" ,
                  last_buffer_pair->first,
                  ((last_buffer_pair->second != NULL) ? last_buffer_pair->second->GetId() : -1),
                  mFinishBufferQueue_.size());
@@ -715,7 +715,7 @@ int ResourceManager::SwapWBBuffer(uint64_t frame_no){
     return -1;
   }
 
-  HWC2_ALOGD_IF_INFO("display=%d success, w=%d h=%d format=%d",
+  HWC2_ALOGI_IF_INFO("display=%d success, w=%d h=%d format=%d",
                                     iWriteBackDisplayId_,
                                     iWBWidth_,
                                     iWBHeight_,

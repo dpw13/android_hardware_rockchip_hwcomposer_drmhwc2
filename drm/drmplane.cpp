@@ -18,7 +18,6 @@
 
 #include "drmplane.h"
 #include "drmdevice.h"
-#include "rockchip/utils/drmdebug.h"
 
 #include <errno.h>
 #include <stdint.h>
@@ -51,14 +50,14 @@ int DrmPlane::Init() {
 
   int ret = drm_->GetPlaneProperty(*this, "type", &p);
   if (ret) {
-    ALOGE("Could not get plane type property");
+    HWC2_ALOGE("Could not get plane type property");
     return ret;
   }
 
   uint64_t type;
   std::tie(ret, type) = p.value();
   if (ret) {
-    ALOGE("Failed to get plane type property value");
+    HWC2_ALOGE("Failed to get plane type property value");
     return ret;
   }
   switch (type) {
@@ -68,92 +67,92 @@ int DrmPlane::Init() {
       type_ = (uint32_t)type;
       break;
     default:
-      ALOGE("Invalid plane type %" PRIu64, type);
+      HWC2_ALOGE("Invalid plane type %" PRIu64, type);
       return -EINVAL;
   }
 
   ret = drm_->GetPlaneProperty(*this, "CRTC_ID", &crtc_property_);
   if (ret) {
-    ALOGE("Could not get CRTC_ID property");
+    HWC2_ALOGE("Could not get CRTC_ID property");
     return ret;
   }
 
   ret = drm_->GetPlaneProperty(*this, "FB_ID", &fb_property_);
   if (ret) {
-    ALOGE("Could not get FB_ID property");
+    HWC2_ALOGE("Could not get FB_ID property");
     return ret;
   }
 
   ret = drm_->GetPlaneProperty(*this, "CRTC_X", &crtc_x_property_);
   if (ret) {
-    ALOGE("Could not get CRTC_X property");
+    HWC2_ALOGE("Could not get CRTC_X property");
     return ret;
   }
 
   ret = drm_->GetPlaneProperty(*this, "CRTC_Y", &crtc_y_property_);
   if (ret) {
-    ALOGE("Could not get CRTC_Y property");
+    HWC2_ALOGE("Could not get CRTC_Y property");
     return ret;
   }
 
   ret = drm_->GetPlaneProperty(*this, "CRTC_W", &crtc_w_property_);
   if (ret) {
-    ALOGE("Could not get CRTC_W property");
+    HWC2_ALOGE("Could not get CRTC_W property");
     return ret;
   }
 
   ret = drm_->GetPlaneProperty(*this, "CRTC_H", &crtc_h_property_);
   if (ret) {
-    ALOGE("Could not get CRTC_H property");
+    HWC2_ALOGE("Could not get CRTC_H property");
     return ret;
   }
 
   ret = drm_->GetPlaneProperty(*this, "SRC_X", &src_x_property_);
   if (ret) {
-    ALOGE("Could not get SRC_X property");
+    HWC2_ALOGE("Could not get SRC_X property");
     return ret;
   }
 
   ret = drm_->GetPlaneProperty(*this, "SRC_Y", &src_y_property_);
   if (ret) {
-    ALOGE("Could not get SRC_Y property");
+    HWC2_ALOGE("Could not get SRC_Y property");
     return ret;
   }
 
   ret = drm_->GetPlaneProperty(*this, "SRC_W", &src_w_property_);
   if (ret) {
-    ALOGE("Could not get SRC_W property");
+    HWC2_ALOGE("Could not get SRC_W property");
     return ret;
   }
 
   ret = drm_->GetPlaneProperty(*this, "SRC_H", &src_h_property_);
   if (ret) {
-    ALOGE("Could not get SRC_H property");
+    HWC2_ALOGE("Could not get SRC_H property");
     return ret;
   }
 
   ret = drm_->GetPlaneProperty(*this, "EOTF", &eotf_property_);
   if (ret)
-    ALOGI("Could not get eotf property");
+    HWC2_ALOGI("Could not get eotf property");
 
   ret = drm_->GetPlaneProperty(*this, "ZPOS", &zpos_property_);
   if (ret){
     ret = drm_->GetPlaneProperty(*this, "zpos", &zpos_property_);
     if (ret)
-      ALOGW("Could not get ZPOS or zpos property");
+      HWC2_ALOGW("Could not get ZPOS or zpos property");
   }
 
   ret = drm_->GetPlaneProperty(*this, "SHARE_FLAGS", &area_id_property_);
   if (ret)
-    ALOGW("Could not get SHARE_FLAGS property");
+    HWC2_ALOGW("Could not get SHARE_FLAGS property");
 
   ret = drm_->GetPlaneProperty(*this, "SHARE_ID", &share_id_property_);
   if (ret)
-    ALOGW("Could not get SHARE_ID property");
+    HWC2_ALOGW("Could not get SHARE_ID property");
 
   ret = drm_->GetPlaneProperty(*this, "FEATURE", &feature_property_);
   if (ret)
-    ALOGW("Could not get FEATURE property");
+    HWC2_ALOGW("Could not get FEATURE property");
 
   std::tie(ret,b_scale_)   = feature_property_.value_bitmask("scale");
   std::tie(ret,b_alpha_)   = feature_property_.value_bitmask("alpha");
@@ -167,7 +166,7 @@ int DrmPlane::Init() {
     b_sdr2hdr_   = true;
   }
 
-  //ALOGD("rk-debug scale=%d alpha=%d hdr2sdr=%d sdr2hdr=%d afbdc=%d", b_scale_,b_alpha_,b_hdr2sdr_,b_sdr2hdr_,b_afbdc_);
+  //HWC2_ALOGD("rk-debug scale=%d alpha=%d hdr2sdr=%d sdr2hdr=%d afbdc=%d", b_scale_,b_alpha_,b_hdr2sdr_,b_sdr2hdr_,b_afbdc_);
 
   support_format_list.clear();
   for (uint32_t j = 0; j < plane_->count_formats; j++) {
@@ -176,16 +175,16 @@ int DrmPlane::Init() {
 
   ret = drm_->GetPlaneProperty(*this, "alpha", &alpha_property_);
   if (ret)
-    ALOGI("Could not get alpha property");
+    HWC2_ALOGI("Could not get alpha property");
 
   ret = drm_->GetPlaneProperty(*this, "pixel blend mode", &blend_mode_property_);
   if (ret)
-    ALOGI("Could not get pixel blend mode property");
+    HWC2_ALOGI("Could not get pixel blend mode property");
 
   rotate_ = DRM_PLANE_ROTATION_0;
   ret = drm_->GetPlaneProperty(*this, "rotation", &rotation_property_);
   if (ret)
-    ALOGW("Could not get rotation property");
+    HWC2_ALOGW("Could not get rotation property");
   else{
     for(int i = 0; i < ARRAY_SIZE(plane_rotation_type_names); i++){
       bool find_name = false;
@@ -199,73 +198,73 @@ int DrmPlane::Init() {
 
   ret = drm_->GetPlaneProperty(*this, "NAME", &name_property_);
   if (ret)
-    ALOGW("Could not get NAME property");
+    HWC2_ALOGW("Could not get NAME property");
   else{
     mark_type_by_name();
   }
 
   ret = drm_->GetPlaneProperty(*this, "INPUT_WIDTH", &input_w_property_);
   if (ret)
-    ALOGW("Could not get INPUT_WIDTH property");
+    HWC2_ALOGW("Could not get INPUT_WIDTH property");
   else{
     uint64_t input_w_max=0;
     std::tie(ret,input_w_max) = input_w_property_.range_max();
     if(!ret)
       input_w_max_ = input_w_max;
     else
-      ALOGW("Could not get INPUT_WIDTH range_max property");
+      HWC2_ALOGW("Could not get INPUT_WIDTH range_max property");
   }
   ret = drm_->GetPlaneProperty(*this, "INPUT_HEIGHT", &input_h_property_);
   if (ret)
-    ALOGW("Could not get INPUT_HEIGHT property");
+    HWC2_ALOGW("Could not get INPUT_HEIGHT property");
   else{
     uint64_t input_h_max=0;
     std::tie(ret,input_h_max) = input_h_property_.range_max();
     if(!ret)
       input_h_max_ = input_h_max;
     else
-      ALOGW("Could not get INPUT_HEIGHT range_max property");
+      HWC2_ALOGW("Could not get INPUT_HEIGHT range_max property");
   }
 
   ret = drm_->GetPlaneProperty(*this, "OUTPUT_WIDTH", &output_w_property_);
   if (ret)
-    ALOGW("Could not get OUTPUT_WIDTH property");
+    HWC2_ALOGW("Could not get OUTPUT_WIDTH property");
   else{
     uint64_t output_w_max=0;
     std::tie(ret,output_w_max) = output_w_property_.range_max();
     if(!ret)
       output_w_max_ = output_w_max;
     else
-      ALOGW("Could not get OUTPUT_WIDTH range_max property");
+      HWC2_ALOGW("Could not get OUTPUT_WIDTH range_max property");
   }
 
   ret = drm_->GetPlaneProperty(*this, "OUTPUT_HEIGHT", &output_h_property_);
   if (ret)
-    ALOGW("Could not get OUTPUT_HEIGHT property");
+    HWC2_ALOGW("Could not get OUTPUT_HEIGHT property");
   else{
     uint64_t output_h_max=0;
     std::tie(ret,output_h_max) = output_h_property_.range_max();
     if(!ret)
       output_h_max_ = output_h_max;
     else
-      ALOGW("Could not get OUTPUT_HEIGHT range_max property");
+      HWC2_ALOGW("Could not get OUTPUT_HEIGHT range_max property");
   }
 
   ret = drm_->GetPlaneProperty(*this, "SCALE_RATE", &scale_rate_property_);
   if (ret)
-    ALOGW("Could not get SCALE_RATE property");
+    HWC2_ALOGW("Could not get SCALE_RATE property");
   else{
     uint64_t scale_rate=0;
     std::tie(ret,scale_rate) = scale_rate_property_.range_max();
     if(!ret)
       scale_min_ = 1/(scale_rate * 1.0);
     else
-      ALOGW("Could not get SCALE_RATE range_min property");
+      HWC2_ALOGW("Could not get SCALE_RATE range_min property");
     std::tie(ret,scale_rate) = scale_rate_property_.range_min();
     if(!ret)
       scale_max_ = scale_rate;
     else
-      ALOGW("Could not get SCALE_RATE range_max property");
+      HWC2_ALOGW("Could not get SCALE_RATE range_max property");
 
     if(isRK356x(soc_id_)){
       if(win_type_ & (DRM_PLANE_TYPE_SMART0_MASK | DRM_PLANE_TYPE_SMART1_MASK)){
@@ -278,24 +277,24 @@ int DrmPlane::Init() {
 
   ret = drm_->GetPlaneProperty(*this, "ASYNC_COMMIT", &async_commit_property_);
   if (ret) {
-    ALOGW("Could not get ASYNC_COMMIT property");
+    HWC2_ALOGW("Could not get ASYNC_COMMIT property");
   }
 
   // Kernel 6.1 更名使用 COLOR_ENCODING 与 COLOR_RANGE 替代 COLOR_SPACE
   if(gIsDrmVersion6_1()){
     ret = drm_->GetPlaneProperty(*this, "COLOR_ENCODING", &kernel6_1_color_encoding_ );
     if (ret) {
-      ALOGW("Could not get COLOR_ENCODING property");
+      HWC2_ALOGW("Could not get COLOR_ENCODING property");
     }
 
     ret = drm_->GetPlaneProperty(*this, "COLOR_RANGE", &kernel6_1_color_range_);
     if (ret) {
-      ALOGW("Could not get COLOR_RANGE property");
+      HWC2_ALOGW("Could not get COLOR_RANGE property");
     }
   } else {
     ret = drm_->GetPlaneProperty(*this, "COLOR_SPACE", &colorspace_property_);
     if (ret)
-      ALOGI("Could not get COLOR_SPACE property");
+      HWC2_ALOGI("Could not get COLOR_SPACE property");
   }
 
 

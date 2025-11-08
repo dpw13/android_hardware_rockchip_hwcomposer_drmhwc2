@@ -221,7 +221,7 @@ class DrmHwcTwo : public hwc2_device_t {
           pBufferInfo_->uBufferId_ = buffer_id;
           int ret = drmGralloc_->importBuffer(buffer_, &pBufferInfo_->native_buffer_);
           if(ret){
-            HWC2_ALOGD_IF_WARN("buffer-id=0x%" PRIx64 " importBuffer fail.", buffer_id);
+            HWC2_ALOGW_IF_WARN("buffer-id=0x%" PRIx64 " importBuffer fail.", buffer_id);
           }
           // Bug:#426310
           // 多路视频同时输出，SurfaceFlinger可能会频繁触发 buffer_handle_t import/release行为
@@ -268,7 +268,7 @@ class DrmHwcTwo : public hwc2_device_t {
             qFrameTimestampBack_.pop();
           }
         }
-      // ALOGI("rk-debug Name=%s mFps=%f", pBufferInfo_->sLayerName_.c_str(), GetFps());;
+      // HWC2_ALOGI("rk-debug Name=%s mFps=%f", pBufferInfo_->sLayerName_.c_str(), GetFps());;
     }
 
     void NoCacheBufferInfo(buffer_handle_t buffer) {
@@ -286,7 +286,7 @@ class DrmHwcTwo : public hwc2_device_t {
       pBufferInfo_->uBufferId_ = buffer_id;
       int ret = drmGralloc_->importBuffer(buffer_, &pBufferInfo_->native_buffer_);
       if(ret){
-        HWC2_ALOGD_IF_WARN("buffer-id=0x%" PRIx64 " importBuffer fail.", buffer_id);
+        HWC2_ALOGW_IF_WARN("buffer-id=0x%" PRIx64 " importBuffer fail.", buffer_id);
       }
       pBufferInfo_->iFd_     = base::unique_fd(dup(drmGralloc_->hwc_get_handle_primefd(buffer_)));
       pBufferInfo_->iWidth_  = drmGralloc_->hwc_get_handle_attibute(buffer_,ATT_WIDTH);
@@ -338,7 +338,7 @@ class DrmHwcTwo : public hwc2_device_t {
       pBufferInfo_ = std::make_shared<LayerInfoCache>();
       int ret = drmGralloc_->importBuffer(buffer_, &pBufferInfo_->native_buffer_);
       if(ret){
-        HWC2_ALOGD_IF_WARN("buffer-id=0x%" PRIx64 " importBuffer fail.", buffer_id);
+        HWC2_ALOGW_IF_WARN("buffer-id=0x%" PRIx64 " importBuffer fail.", buffer_id);
       }
       pBufferInfo_->uBufferId_ = buffer_id;
       pBufferInfo_->iFd_     = base::unique_fd(dup(drmGralloc_->hwc_get_handle_primefd(buffer_)));
@@ -404,7 +404,7 @@ class DrmHwcTwo : public hwc2_device_t {
         if(sidebandStreamHandle_ != NULL){
           int ret = drmGralloc_->freeBuffer(sidebandStreamHandle_);
           if(ret){
-            ALOGE("freeBuffer sidebandStreamHandle = %p fail, ret=%d",sidebandStreamHandle_,ret);
+            HWC2_ALOGE("freeBuffer sidebandStreamHandle = %p fail, ret=%d",sidebandStreamHandle_,ret);
           }
           sidebandStreamHandle_ = NULL;
         }
@@ -413,7 +413,7 @@ class DrmHwcTwo : public hwc2_device_t {
           buffer_handle_t tempHandle;
           int ret = drmGralloc_->importBuffer(stream,&tempHandle);
           if(ret){
-            ALOGE("importBuffer stream=%p, tempHandle=%p fail, ret=%d",stream,tempHandle,ret);
+            HWC2_ALOGE("importBuffer stream=%p, tempHandle=%p fail, ret=%d",stream,tempHandle,ret);
           }
           sidebandStreamHandle_ = tempHandle;
           mCurrentState.sidebandStreamHandle_ = tempHandle;

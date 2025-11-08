@@ -117,7 +117,7 @@ int DrmVideoProducer::InitLibHandle(){
          g_rkvt_ops.rk_vt_disconnect == NULL ||
          g_rkvt_ops.rk_vt_acquire_buffer == NULL ||
          g_rkvt_ops.rk_vt_release_buffer == NULL){
-        HWC2_ALOGD_IF_ERR("cat not dlsym open=%p close=%p connect=%p disconnect=%p acquire_buffer=%p release_buffer=%p\n",
+        HWC2_ALOGE_IF_ERR("cat not dlsym open=%p close=%p connect=%p disconnect=%p acquire_buffer=%p release_buffer=%p\n",
                           g_rkvt_ops.rk_vt_open,
                           g_rkvt_ops.rk_vt_close,
                           g_rkvt_ops.rk_vt_connect,
@@ -224,13 +224,13 @@ std::shared_ptr<DrmBuffer> DrmVideoProducer::AcquireBuffer(int display_id,
   int64_t queue_timestamp = 0;
   int ret = g_rkvt_ops.rk_vt_acquire_buffer(iTunnelFd_, ctx->GetTunnelId(), timeout_ms, &acquire_buffer, &queue_timestamp);
   if (ret != 0) { // 若当前请求无法获得新 buffer, 则判断是否需要获取上一帧 Buffer
-      HWC2_ALOGD_IF_WARN("display=%d rk_vt_acquire_buffer fail, bInit_=%d tunnel-fd=%d tunnel-id=%d" ,
+      HWC2_ALOGW_IF_WARN("display=%d rk_vt_acquire_buffer fail, bInit_=%d tunnel-fd=%d tunnel-id=%d" ,
                           display_id, bInit_, iTunnelFd_, tunnel_id);
     uint64_t last_handle_buffer_id = ctx->GetLastHandleBufferId();
     if(last_handle_buffer_id > 0){
       std::shared_ptr<DrmBuffer> buffer = ctx->GetLastBufferCache(last_handle_buffer_id);
       if(buffer == NULL){
-        HWC2_ALOGD_IF_WARN("display=%d BufferId=%" PRIu64" GetLastBufferCache fail.", display_id, last_handle_buffer_id);
+        HWC2_ALOGW_IF_WARN("display=%d BufferId=%" PRIu64" GetLastBufferCache fail.", display_id, last_handle_buffer_id);
         return NULL;
       } else {
         HWC2_ALOGI("display=%d BufferId=%" PRIu64"", display_id, last_handle_buffer_id);
@@ -271,7 +271,7 @@ std::shared_ptr<DrmBuffer> DrmVideoProducer::AcquireBuffer(int display_id,
     return NULL;
   }
 
-  HWC2_ALOGD_IF_INFO("display=%d tunnel-id=%d success, acquire_buffer=%p crop=[%d,%d,%d,%d] BufferId=%" PRIu64 " present_time=%" PRIi64 ,
+  HWC2_ALOGI_IF_INFO("display=%d tunnel-id=%d success, acquire_buffer=%p crop=[%d,%d,%d,%d] BufferId=%" PRIu64 " present_time=%" PRIi64 ,
              display_id,
              ctx->GetTunnelId(), acquire_buffer,
              acquire_buffer->crop.left,
@@ -321,7 +321,7 @@ int DrmVideoProducer::ReleaseBuffer(int display_id, int tunnel_id, uint64_t buff
 
   ctx->ReleaseBufferInfo(buffer_id);
 
-  HWC2_ALOGD_IF_INFO("display=%d tunnel-id=%d BufferId=%" PRIu64 " ReleaseBuffer success", display_id, tunnel_id, buffer_id);
+  HWC2_ALOGI_IF_INFO("display=%d tunnel-id=%d BufferId=%" PRIu64 " ReleaseBuffer success", display_id, tunnel_id, buffer_id);
   return 0;
 }
 

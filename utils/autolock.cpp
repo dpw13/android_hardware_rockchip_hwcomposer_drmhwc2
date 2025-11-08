@@ -17,6 +17,7 @@
 #define ATRACE_TAG ATRACE_TAG_GRAPHICS
 #define LOG_TAG "hwc-drm-auto-lock"
 
+#include "rockchip/utils/drmdebug.h"
 #include "utils/autolock.h"
 
 #include <errno.h>
@@ -28,12 +29,12 @@ namespace android {
 
 int AutoLock::Lock() {
   if (locked_) {
-    ALOGE("Invalid attempt to double lock AutoLock %s", name_);
+    HWC2_ALOGE("Invalid attempt to double lock AutoLock %s", name_);
     return -EINVAL;
   }
   int ret = pthread_mutex_lock(mutex_);
   if (ret) {
-    ALOGE("Failed to acquire %s lock %d", name_, ret);
+    HWC2_ALOGE("Failed to acquire %s lock %d", name_, ret);
     return ret;
   }
   locked_ = true;
@@ -42,12 +43,12 @@ int AutoLock::Lock() {
 
 int AutoLock::Unlock() {
   if (!locked_) {
-    ALOGE("Invalid attempt to unlock unlocked AutoLock %s", name_);
+    HWC2_ALOGE("Invalid attempt to unlock unlocked AutoLock %s", name_);
     return -EINVAL;
   }
   int ret = pthread_mutex_unlock(mutex_);
   if (ret) {
-    ALOGE("Failed to release %s lock %d", name_, ret);
+    HWC2_ALOGE("Failed to release %s lock %d", name_, ret);
     return ret;
   }
   locked_ = false;

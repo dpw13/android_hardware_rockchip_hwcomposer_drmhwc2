@@ -62,7 +62,7 @@ public:
     std::lock_guard<std::mutex> lock(mtx_);
     mReleaseRefCnt_.insert(display_id);
     if(mReleaseFence_ != NULL){
-      HWC2_ALOGD_IF_INFO("Add refCnt display-id=%d Name=%s" ,display_id, mReleaseFence_->getName().c_str());
+      HWC2_ALOGI_IF_INFO("Add refCnt display-id=%d Name=%s" ,display_id, mReleaseFence_->getName().c_str());
     }
   }
 
@@ -83,14 +83,14 @@ public:
     std::lock_guard<std::mutex> lock(mtx_);
     mReleaseRefCnt_.erase(display_id);
     if(mReleaseFence_ != NULL){
-      HWC2_ALOGD_IF_INFO("want to signal display_id=%d %s", display_id, mReleaseFence_->getName().c_str());
+      HWC2_ALOGI_IF_INFO("want to signal display_id=%d %s", display_id, mReleaseFence_->getName().c_str());
     }
     // 若ReleaseFence引用计数为0，则释放ReleaseFence
     if(mReleaseFence_ != NULL && mReleaseRefCnt_.size() == 0){
       int act = mReleaseFence_->getActiveCount();
       int sig = mReleaseFence_->getSignaledCount();
       mReleaseFence_->signal();
-      HWC2_ALOGD_IF_INFO("Signal %s Name=%s Info: size=%d act=%d signal=%d err=%d SignalTime=%s" ,
+      HWC2_ALOGI_IF_INFO("Signal %s Name=%s Info: size=%d act=%d signal=%d err=%d SignalTime=%s" ,
                       act == 1 && sig == 0 && mReleaseFence_->getActiveCount() == 0 &&
                       mReleaseFence_->getSignaledCount() == 1 ? "Sucess" : "Fail",
                       mReleaseFence_->getName().c_str(),

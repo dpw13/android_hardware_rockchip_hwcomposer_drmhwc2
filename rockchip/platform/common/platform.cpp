@@ -58,7 +58,7 @@ std::unique_ptr<Planner> Planner::CreateInstance(DrmDevice *drm_device) {
       planner->AddStage<Vop3562>();
       break;
     default:
-      HWC2_ALOGE("Cann't fina a suitable Planner Stage, soc_id=%x",drm_device->getSocId());
+      HWC2_ALOGE("Can't find a suitable Planner Stage, soc_id=%x",drm_device->getSocId());
       break;
   }
   return planner;
@@ -76,7 +76,7 @@ std::tuple<int, std::vector<DrmCompositionPlane>> Planner::TryHwcPolicy(
     if(i->SupportPlatform(crtc->get_soc_id())){
       ret = i->TryHwcPolicy(&composition, layers, plane_groups,  crtc, gles_policy);
       if (ret) {
-        ALOGE("Failed provision stage with ret %d", ret);
+        HWC2_ALOGE("Failed provision stage with ret %d", ret);
         return std::make_tuple(ret, std::vector<DrmCompositionPlane>());
       }
     }
@@ -109,7 +109,7 @@ std::unique_ptr<HwcPlatform> HwcPlatform::CreateInstance(DrmDevice *drm_device) 
       hwcPlatform->AddStage<Hwc3562>();
       break;
     default:
-      HWC2_ALOGE("Cann't fina a suitable Planner Stage, soc_id=%x",drm_device->getSocId());
+      HWC2_ALOGE("Can't find a suitable Planner Stage, soc_id=%x",drm_device->getSocId());
       break;
   }
   return hwcPlatform;

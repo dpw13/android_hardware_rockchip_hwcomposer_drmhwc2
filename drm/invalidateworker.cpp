@@ -18,6 +18,7 @@
 #define LOG_TAG "hwc-invalidate-worker"
 
 #include "rockchip/invalidateworker.h"
+#include "rockchip/utils/drmdebug.h"
 #include "utils/worker.h"
 
 #include <stdlib.h>
@@ -122,7 +123,7 @@ void InvalidateWorker::Routine() {
   int64_t timestamp;
   ret = SyntheticWaitVBlank(&timestamp);
   if (ret < 0) {
-    ALOGE("Failed to wait for vblank: %d", ret);
+    HWC2_ALOGE("Failed to wait for vblank: %d", ret);
     Unlock();
     return;
   }

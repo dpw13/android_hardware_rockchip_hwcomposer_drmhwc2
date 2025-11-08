@@ -116,9 +116,9 @@ bool DrmMode::equal(uint32_t width, uint32_t height, float vrefresh,
   if (fabs(v_refresh - vrefresh) > 1.0f)
     return false;
 
-//  ALOGD("rk-debug req  : w=%d,h=%d,fps=%d,hsync_start=%d,hsync_end=%d,htotal=%d,vsync_start=%d,vsync_end=%d,vtotal=%d,flags=%x",
+//  HWC2_ALOGD("rk-debug req  : w=%d,h=%d,fps=%d,hsync_start=%d,hsync_end=%d,htotal=%d,vsync_start=%d,vsync_end=%d,vtotal=%d,flags=%x",
 //        width,height,vrefresh_temp,hsync_start,hsync_end,htotal,vsync_start,vsync_end,vtotal,flags);
-//  ALOGD("rk-debug check: w=%d,h=%d,fps=%d,hsync_start=%d,hsync_end=%d,htotal=%d,vsync_start=%d,vsync_end=%d,vtotal=%d,flags=%x , id=%d",
+//  HWC2_ALOGD("rk-debug check: w=%d,h=%d,fps=%d,hsync_start=%d,hsync_end=%d,htotal=%d,vsync_start=%d,vsync_end=%d,vtotal=%d,flags=%x , id=%d",
 //        h_display_,v_display_,v_refresh_temp,h_sync_start_,h_sync_end_,h_total_,v_sync_start_,v_sync_end_,v_total_,flags_,id());
 
   if (h_display_ == width && v_display_ == height &&
@@ -172,7 +172,7 @@ bool DrmMode::equal(uint32_t width, uint32_t height,
 bool DrmMode::equal(uint32_t width, uint32_t height, uint32_t vrefresh,
                      uint32_t flag, uint32_t clk, bool interlaced) const
 {
-  ALOGV("DrmMode h=%d,v=%d,interlaced=%d,v_refresh_=%d,flags=%d,clk=%d",
+  HWC2_ALOGV("DrmMode h=%d,v=%d,interlaced=%d,v_refresh_=%d,flags=%d,clk=%d",
          h_display_, v_display_, interlaced_, v_refresh_, flags_,clock_);
   if (h_display_ == width && v_display_ == height &&
       interlaced_ == interlaced && v_refresh_ == vrefresh &&

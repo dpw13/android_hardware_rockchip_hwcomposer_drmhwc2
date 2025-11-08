@@ -45,7 +45,7 @@ namespace android {
 
 const hwc_drm_bo *DrmHwcBuffer::operator->() const {
   if (importer_ == NULL) {
-    ALOGE("Access of non-existent BO");
+    HWC2_ALOGE("Access of non-existent BO");
     exit(1);
     return NULL;
   }
@@ -121,7 +121,7 @@ int DrmHwcNativeHandle::CopyBufferHandle(buffer_handle_t handle, int width,
                         stride, const_cast<buffer_handle_t *>(&handle_copy));
 #endif
   if (ret) {
-    ALOGE("Failed to import buffer handle %d", ret);
+    HWC2_ALOGE("Failed to import buffer handle %d", ret);
     return ret;
   }
 
@@ -141,7 +141,7 @@ void DrmHwcNativeHandle::Clear() {
     GraphicBufferMapper &gm(GraphicBufferMapper::get());
     int ret = gm.freeBuffer(handle_);
     if (ret) {
-      ALOGE("Failed to free buffer handle %d", ret);
+      HWC2_ALOGE("Failed to free buffer handle %d", ret);
     }
     handle_ = NULL;
   }
@@ -211,7 +211,7 @@ void DrmHwcLayer::SetBlend(HWC2::BlendMode blend) {
       blending = DrmHwcBlending::kCoverage;
       break;
     default:
-      ALOGE("Unknown blending mode b=%d", blend);
+      HWC2_ALOGE("Unknown blending mode b=%d", blend);
       blending = DrmHwcBlending::kNone;
       break;
   }
@@ -338,7 +338,7 @@ void DrmHwcLayer::SetTransform(HWC2::Transform sf_transform) {
         break;
       default:
         transform = -1;
-        ALOGE_IF(LogLevel(DBG_DEBUG),"Unknow sf transform 0x%x",sf_transform);
+        HWC2_ALOGD_IF_DEBUG("Unknow sf transform 0x%x",sf_transform);
   }
 }
 bool DrmHwcLayer::IsYuvFormat(int format, uint32_t fourcc_format){
@@ -564,13 +564,13 @@ drm_colorspace DrmHwcLayer::GetColorSpace(android_dataspace_t dataspace){
 supported_eotf_type DrmHwcLayer::GetEOTF(android_dataspace_t dataspace){
   if(bYuv_){
     if((dataspace & HAL_DATASPACE_TRANSFER_MASK) == HAL_DATASPACE_TRANSFER_ST2084){
-        HWC2_ALOGD_IF_VERBOSE("%s():%d has st2084",__FUNCTION__,__LINE__);
+        HWC2_ALOGD_IF_VERBOSE("has st2084");
         return SMPTE_ST2084;
     }else if((dataspace & HAL_DATASPACE_TRANSFER_MASK) == HAL_DATASPACE_TRANSFER_HLG){
-        HWC2_ALOGD_IF_VERBOSE("%s():%d has HLG",__FUNCTION__,__LINE__);
+        HWC2_ALOGD_IF_VERBOSE("has HLG");
         return HLG;
     } else {
-        //ALOGE("Unknow etof %d",eotf);
+        //HWC2_ALOGE("Unknow etof %d",eotf);
         return TRADITIONAL_GAMMA_SDR;
     }
   }
@@ -733,16 +733,16 @@ std::string DrmHwcLayer::BlendingToString(DrmHwcBlending blending) const{
 
 int DrmHwcLayer::DumpInfo(String8 &out){
     if(bFbTarget_)
-      out.appendFormat( "DrmHwcFBtar[%4u:%16s] Buffer[w/h/s/bs/hs/format]=[%4d,%4d,%4d,%4d,%4d,%4d] Fourcc=%c%c%c%c Transform=%-8.8s(0x%x) Blend[a=%d]=%-8.8s "
-                    "source_crop[l,t,r,b]=[%5.0f,%5.0f,%5.0f,%5.0f] display_frame[l,t,r,b]=[%4d,%4d,%4d,%4d],afbcd=%d mod=0x%llx hdr=%d fps=%f \n",
+      out.appendFormat("DrmHwcFBtar[%4u:%16s] Buffer[w/h/s/bs/hs/format]=[%4d,%4d,%4d,%4d,%4d,%4d] Fourcc=%c%c%c%c Transform=%-8.8s(0x%x) Blend[a=%d]=%-8.8s "
+                    "source_crop[l,t,r,b]=[%5.0f,%5.0f,%5.0f,%5.0f] display_frame[l,t,r,b]=[%4d,%4d,%4d,%4d],afbcd=%d mod=0x%" PRIx64 " hdr=%d fps=%f \n",
                    uId_,sLayerName_.c_str(),iWidth_,iHeight_,iStride_,iHeightStride_,iByteStride_,iFormat_,uFourccFormat_,uFourccFormat_>>8,uFourccFormat_>>16,uFourccFormat_>>24,
                    TransformToString(transform).c_str(),transform,alpha,BlendingToString(blending).c_str(),
                    source_crop.left,source_crop.top,source_crop.right,source_crop.bottom,
                    display_frame.left,display_frame.top,display_frame.right,display_frame.bottom,bAfbcd_,uModifier_,
                    bHdr_, fRealFps_);
     else
-      out.appendFormat( "DrmHwcLayer[%4u:%16s] Buffer[w/h/s/bs/format]=[%4d,%4d,%4d,%4d,%4d,%4d] Fourcc=%c%c%c%c Transform=%-8.8s(0x%x) Blend[a=%d]=%-8.8s "
-                        "source_crop[l,t,r,b]=[%5.0f,%5.0f,%5.0f,%5.0f] display_frame[l,t,r,b]=[%4d,%4d,%4d,%4d],skip=%d,afbcd=%d mod=0x%llx hdr=%d fps=%f \n",
+      out.appendFormat("DrmHwcLayer[%4u:%16s] Buffer[w/h/s/bs/format]=[%4d,%4d,%4d,%4d,%4d,%4d] Fourcc=%c%c%c%c Transform=%-8.8s(0x%x) Blend[a=%d]=%-8.8s "
+                        "source_crop[l,t,r,b]=[%5.0f,%5.0f,%5.0f,%5.0f] display_frame[l,t,r,b]=[%4d,%4d,%4d,%4d],skip=%d,afbcd=%d mod=0x%" PRIx64 " hdr=%d fps=%f \n",
                        uId_,sLayerName_.c_str(),iWidth_,iHeight_,iStride_,iHeightStride_,iByteStride_,iFormat_,uFourccFormat_,uFourccFormat_>>8,uFourccFormat_>>16,uFourccFormat_>>24,
                        TransformToString(transform).c_str(),transform,alpha,BlendingToString(blending).c_str(),
                        source_crop.left,source_crop.top,source_crop.right,source_crop.bottom,
@@ -753,13 +753,13 @@ int DrmHwcLayer::DumpInfo(String8 &out){
 
 int DrmHwcLayer::DumpData(){
   if(!sf_handle){
-    ALOGI_IF(LogLevel(DBG_INFO),"%s():%d LayerId=%u Buffer is null.",__FUNCTION__,__LINE__,uId_);
+    HWC2_ALOGI_IF_INFO("LayerId=%u Buffer is null.",uId_);
     return -1;
   }
 
   DrmGralloc *drm_gralloc = DrmGralloc::getInstance();
   if(!drm_gralloc){
-    ALOGI_IF(LogLevel(DBG_INFO),"%s():%d LayerId=%u drm_gralloc is null.",__FUNCTION__,__LINE__,uId_);
+    HWC2_ALOGI_IF_INFO("LayerId=%u drm_gralloc is null.",uId_);
     return -1;
   }
   void* cpu_addr = NULL;
@@ -775,7 +775,7 @@ int DrmHwcLayer::DumpData(){
 
   cpu_addr = drm_gralloc->hwc_get_handle_lock(sf_handle,width,height);
   if (cpu_addr == NULL) {
-    ALOGE("%s():%d, LayerId=%u, lock fail", __FUNCTION__, __LINE__, uId_);
+    HWC2_ALOGE("LayerId=%u, lock fail", uId_);
     return -1;
   }
 
@@ -792,20 +792,20 @@ int DrmHwcLayer::DumpData(){
       fwrite((const void *)cpu_addr,(size_t)(size),1,pfile);
       fflush(pfile);
       fclose(pfile);
-      ALOGD(" dump surface layer_id=%d ,data_name %s,w:%d,h:%d,stride :%d,size=%d,cpu_addr=%p",
+      HWC2_ALOGD(" dump surface layer_id=%d ,data_name %s,w:%d,h:%d,stride :%d,size=%d,cpu_addr=%p",
           uId_,data_name,width,height,byte_stride,size,cpu_addr);
   }
   else
   {
-      ALOGE("Open %s fail", data_name);
-      ALOGD(" dump surface layer_id=%d ,data_name %s,w:%d,h:%d,stride :%d,size=%d,cpu_addr=%p",
+      HWC2_ALOGE("Open %s fail", data_name);
+      HWC2_ALOGD(" dump surface layer_id=%d ,data_name %s,w:%d,h:%d,stride :%d,size=%d,cpu_addr=%p",
           uId_,data_name,width,height,byte_stride,size,cpu_addr);
   }
 
 
   ret = drm_gralloc->hwc_get_handle_unlock(sf_handle);
   if(ret){
-    ALOGE("%s():%d, LayerId=%u, unlock fail ret = %d ",__FUNCTION__,__LINE__,uId_,ret);
+    HWC2_ALOGE("LayerId=%u, unlock fail ret = %d ",uId_,ret);
     return ret;
   }
   return 0;

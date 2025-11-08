@@ -39,7 +39,6 @@
 #include "drmdevice.h"
 #include "drmplane.h"
 #include "rockchip/drmtype.h"
-#include "rockchip/utils/drmdebug.h"
 #include "rockchip/producer/drmvideoproducer.h"
 
 #include <rga.h>
@@ -119,7 +118,7 @@ DrmDisplayCompositor::~DrmDisplayCompositor() {
   //vsync_worker_.Exit();
   int ret = pthread_mutex_lock(&lock_);
   if (ret)
-    ALOGE("Failed to acquire compositor lock %d", ret);
+    HWC2_ALOGE("Failed to acquire compositor lock %d", ret);
 
   worker_.Exit();
 
@@ -139,7 +138,7 @@ DrmDisplayCompositor::~DrmDisplayCompositor() {
 
   ret = pthread_mutex_unlock(&lock_);
   if (ret)
-    ALOGE("Failed to acquire compositor lock %d", ret);
+    HWC2_ALOGE("Failed to acquire compositor lock %d", ret);
 
   pthread_mutex_destroy(&lock_);
   pthread_cond_destroy(&composite_queue_cond_);
@@ -150,7 +149,7 @@ int DrmDisplayCompositor::Init(ResourceManager *resource_manager, int display) {
   display_ = display;
   DrmDevice *drm = resource_manager_->GetDrmDevice(display);
   if (!drm) {
-    ALOGE("Could not find drmdevice for display %d",display);
+    HWC2_ALOGE("Could not find drmdevice for display %d",display);
     return -EINVAL;
   }
 
@@ -159,7 +158,7 @@ int DrmDisplayCompositor::Init(ResourceManager *resource_manager, int display) {
 
   int ret = pthread_mutex_init(&lock_, NULL);
   if (ret) {
-    ALOGE("Failed to initialize drm compositor lock %d\n", ret);
+    HWC2_ALOGE("Failed to initialize drm compositor lock %d\n", ret);
     return ret;
   }
   planner_ = Planner::CreateInstance(drm);
@@ -167,7 +166,7 @@ int DrmDisplayCompositor::Init(ResourceManager *resource_manager, int display) {
   ret = worker_.Init();
   if (ret) {
     pthread_mutex_destroy(&lock_);
-    ALOGE("Failed to initialize compositor worker %d\n", ret);
+    HWC2_ALOGE("Failed to initialize compositor worker %d\n", ret);
     return ret;
   }
 
@@ -197,7 +196,7 @@ int DrmDisplayCompositor::QueueComposition(
   switch (composition->type()) {
     case DRM_COMPOSITION_TYPE_FRAME:
       if (!active_){
-        HWC2_ALOGD_IF_INFO("active_=%d skip frame_no=%" PRIu64 , active_, composition->frame_no());
+        HWC2_ALOGI_IF_INFO("active_=%d skip frame_no=%" PRIu64 , active_, composition->frame_no());
         return -ENODEV;
       }
       break;
@@ -213,7 +212,7 @@ int DrmDisplayCompositor::QueueComposition(
     case DRM_COMPOSITION_TYPE_EMPTY:
       return 0;
     default:
-      ALOGE("Unknown composition type %d/%d", composition->type(), composition->display());
+      HWC2_ALOGE("Unknown composition type %d/%d", composition->type(), composition->display());
       return -ENOENT;
   }
 
@@ -226,7 +225,7 @@ int DrmDisplayCompositor::QueueComposition(
     return -EAGAIN;
 
   if (!active_){
-    HWC2_ALOGD_IF_INFO("active_=%d skip frame_no=%" PRIu64 , active_, composition->frame_no());
+    HWC2_ALOGI_IF_INFO("active_=%d skip frame_no=%" PRIu64 , active_, composition->frame_no());
     return -ENODEV;
   }
 
@@ -254,18 +253,18 @@ DrmDisplayCompositor::CreateInitializedComposition() const {
   DrmDevice *drm = resource_manager_->GetDrmDevice(display_);
   DrmCrtc *crtc = drm->GetCrtcForDisplay(display_);
   if (!crtc) {
-    ALOGE("Failed to find crtc for display = %d", display_);
+    HWC2_ALOGE("Failed to find crtc for display = %d", display_);
     return std::unique_ptr<DrmDisplayComposition>();
   }
   std::unique_ptr<DrmDisplayComposition> comp = CreateComposition();
   std::shared_ptr<Importer> importer = resource_manager_->GetImporter(display_);
   if (!importer) {
-    ALOGE("Failed to find resources for display = %d", display_);
+    HWC2_ALOGE("Failed to find resources for display = %d", display_);
     return std::unique_ptr<DrmDisplayComposition>();
   }
   int ret = comp->Init(drm, crtc, importer.get(), planner_.get(), 0, -1);
   if (ret) {
-    ALOGE("Failed to init composition for display = %d", display_);
+    HWC2_ALOGE("Failed to init composition for display = %d", display_);
     return std::unique_ptr<DrmDisplayComposition>();
   }
   return comp;
@@ -276,7 +275,7 @@ DrmDisplayCompositor::GetActiveModeResolution() {
   DrmDevice *drm = resource_manager_->GetDrmDevice(display_);
   DrmConnector *connector = drm->GetConnectorForDisplay(display_);
   if (connector == NULL) {
-    ALOGE("Failed to determine display mode: no connector for display %d",
+    HWC2_ALOGE("Failed to determine display mode: no connector for display %d",
           display_);
     return std::make_tuple(0, 0, -ENODEV);
   }
@@ -288,7 +287,7 @@ DrmDisplayCompositor::GetActiveModeResolution() {
 int DrmDisplayCompositor::DisablePlanes(DrmDisplayComposition *display_comp) {
   drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
   if (!pset) {
-    ALOGE("Failed to allocate property set");
+    HWC2_ALOGE("Failed to allocate property set");
     return -ENOMEM;
   }
 
@@ -304,7 +303,7 @@ int DrmDisplayCompositor::DisablePlanes(DrmDisplayComposition *display_comp) {
           drmModeAtomicAddProperty(pset, plane->id(), plane->fb_property().id(),
                                    0) < 0;
     if (ret) {
-      ALOGE("%s():%d Failed to add plane %d disable to pset", __FUNCTION__, __LINE__, plane->id());
+      HWC2_ALOGE("Failed to add plane %d disable to pset", plane->id());
       drmModeAtomicFree(pset);
       pset=NULL;
       return ret;
@@ -313,7 +312,7 @@ int DrmDisplayCompositor::DisablePlanes(DrmDisplayComposition *display_comp) {
   DrmDevice *drm = resource_manager_->GetDrmDevice(display_);
   ret = drmModeAtomicCommit(drm->fd(), pset, 0, drm);
   if (ret) {
-    ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+    HWC2_ALOGE("Failed to commit pset ret=%d\n", ret);
     drmModeAtomicFree(pset);
     pset=NULL;
     return ret;
@@ -335,7 +334,7 @@ int DrmDisplayCompositor::SetupWritebackCommit(drmModeAtomicReqPtr pset,
   }
   if (writeback_conn->writeback_fb_id().id() == 0 ||
       writeback_conn->writeback_out_fence().id() == 0) {
-    ALOGE("Writeback properties don't exit");
+    HWC2_ALOGE("Writeback properties don't exit");
     return -EINVAL;
   }
   ret = resource_manager_->UpdateWriteBackResolution(display_);
@@ -353,7 +352,7 @@ int DrmDisplayCompositor::SetupWritebackCommit(drmModeAtomicReqPtr pset,
                                  writeback_conn->writeback_fb_id().id(),
                                  wbBuffer->GetFbId());
   if (ret < 0) {
-    ALOGE("Failed to add writeback_fb_id");
+    HWC2_ALOGE("Failed to add writeback_fb_id");
     return ret;
   }
 
@@ -366,7 +365,7 @@ int DrmDisplayCompositor::SetupWritebackCommit(drmModeAtomicReqPtr pset,
                                  writeback_conn->writeback_out_fence().id(),
                                  (uint64_t)&writeback_fence_);
   if (ret < 0) {
-    ALOGE("Failed to add writeback_out_fence");
+    HWC2_ALOGE("Failed to add writeback_out_fence");
     return ret;
   }
 
@@ -378,7 +377,7 @@ int DrmDisplayCompositor::SetupWritebackCommit(drmModeAtomicReqPtr pset,
                                  writeback_conn->crtc_id_property().id(),
                                  crtc_id);
   if (ret < 0) {
-    ALOGE("Failed to  attach writeback");
+    HWC2_ALOGE("Failed to  attach writeback");
     return ret;
   }
 #endif
@@ -406,7 +405,7 @@ int DrmDisplayCompositor::DisableWritebackCommit(drmModeAtomicReqPtr pset,
 
   if (writeback_conn->writeback_fb_id().id() == 0 ||
       writeback_conn->writeback_out_fence().id() == 0) {
-    ALOGE("Writeback properties don't exit");
+    HWC2_ALOGE("Writeback properties don't exit");
     return -EINVAL;
   }
 
@@ -414,7 +413,7 @@ int DrmDisplayCompositor::DisableWritebackCommit(drmModeAtomicReqPtr pset,
                                  writeback_conn->writeback_fb_id().id(),
                                  0);
   if (ret < 0) {
-    ALOGE("Failed to add writeback_fb_id");
+    HWC2_ALOGE("Failed to add writeback_fb_id");
     return ret;
   }
 
@@ -426,7 +425,7 @@ int DrmDisplayCompositor::DisableWritebackCommit(drmModeAtomicReqPtr pset,
                                  writeback_conn->crtc_id_property().id(),
                                  0);
   if (ret < 0) {
-    ALOGE("Failed to  attach writeback");
+    HWC2_ALOGE("Failed to  attach writeback");
     return ret;
   }
 #endif
@@ -473,7 +472,7 @@ int DrmDisplayCompositor::CheckOverscan(drmModeAtomicReqPtr pset, DrmCrtc* crtc,
         drmModeAtomicAddProperty(pset, crtc->id(), crtc->top_margin_property().id(), top_margin) < 0 ||
         drmModeAtomicAddProperty(pset, crtc->id(), crtc->bottom_margin_property().id(), bottom_margin) < 0;
   if (ret) {
-    ALOGE("Failed to add overscan to pset");
+    HWC2_ALOGE("Failed to add overscan to pset");
     return ret;
   }
 
@@ -603,7 +602,7 @@ int DrmDisplayCompositor::CommitSidebandStream(drmModeAtomicReqPtr pset,
                                   plane->async_commit_property().id(),
                                   sideband == true ? 1 : 0) < 0;
     if (ret) {
-      ALOGE("Failed to add async_commit_property property %d to plane %d",
+      HWC2_ALOGE("Failed to add async_commit_property property %d to plane %d",
             plane->async_commit_property().id(), plane->id());
       return ret;
     }
@@ -614,7 +613,7 @@ int DrmDisplayCompositor::CommitSidebandStream(drmModeAtomicReqPtr pset,
                                   plane->rotation_property().id(),
                                   rotation) < 0;
     if (ret) {
-      ALOGE("Failed to add rotation property %d to plane %d",
+      HWC2_ALOGE("Failed to add rotation property %d to plane %d",
             plane->rotation_property().id(), plane->id());
       return ret;
     }
@@ -625,7 +624,7 @@ int DrmDisplayCompositor::CommitSidebandStream(drmModeAtomicReqPtr pset,
                                   plane->alpha_property().id(),
                                   alpha) < 0;
     if (ret) {
-      ALOGE("Failed to add alpha property %d to plane %d",
+      HWC2_ALOGE("Failed to add alpha property %d to plane %d",
             plane->alpha_property().id(), plane->id());
       return ret;
     }
@@ -636,7 +635,7 @@ int DrmDisplayCompositor::CommitSidebandStream(drmModeAtomicReqPtr pset,
                                   plane->blend_property().id(),
                                   blend) < 0;
     if (ret) {
-      ALOGE("Failed to add pixel blend mode property %d to plane %d",
+      HWC2_ALOGE("Failed to add pixel blend mode property %d to plane %d",
             plane->blend_property().id(), plane->id());
       return ret;
     }
@@ -647,7 +646,7 @@ int DrmDisplayCompositor::CommitSidebandStream(drmModeAtomicReqPtr pset,
                                   plane->eotf_property().id(),
                                   eotf) < 0;
     if (ret) {
-      ALOGE("Failed to add eotf property %d to plane %d",
+      HWC2_ALOGE("Failed to add eotf property %d to plane %d",
             plane->eotf_property().id(), plane->id());
       return ret;
     }
@@ -658,13 +657,13 @@ int DrmDisplayCompositor::CommitSidebandStream(drmModeAtomicReqPtr pset,
                                   plane->colorspace_property().id(),
                                   colorspace) < 0;
     if (ret) {
-      ALOGE("Failed to add colorspace property %d to plane %d",
+      HWC2_ALOGE("Failed to add colorspace property %d to plane %d",
             plane->colorspace_property().id(), plane->id());
       return ret;
     }
   }*/
 
-  HWC2_ALOGD_IF_INFO("SidebandStreamLayer plane-id=%d name=%s zpos=%d crtc-id=%d not to commit frame.",
+  HWC2_ALOGI_IF_INFO("SidebandStreamLayer plane-id=%d name=%s zpos=%d crtc-id=%d not to commit frame.",
                       plane->id(), plane->name(),zpos, crtc_id);
   return 0;
 }
@@ -680,12 +679,12 @@ int DrmDisplayCompositor::CollectModeSetInfo(drmModeAtomicReqPtr pset,
 
   DrmConnector *connector = drm->GetConnectorForDisplay(display_);
   if (!connector) {
-    ALOGE("Could not locate connector for display %d", display_);
+    HWC2_ALOGE("Could not locate connector for display %d", display_);
     return -ENODEV;
   }
   DrmCrtc *crtc = drm->GetCrtcForDisplay(display_);
   if (!crtc) {
-    ALOGE("Could not locate crtc for display %d", display_);
+    HWC2_ALOGE("Could not locate crtc for display %d", display_);
     return -ENODEV;
   }
 
@@ -709,10 +708,10 @@ int DrmDisplayCompositor::CollectModeSetInfo(drmModeAtomicReqPtr pset,
       // 进入HDR10/SDR的处理逻辑
       ret = connector->switch_hdmi_hdr_mode(pset, display_comp->dataspace(), display_comp->has_10bit_Yuv());
       if(ret){
-        ALOGE("display %d enable hdr fail. datespace=%x",
+        HWC2_ALOGE("display %d enable hdr fail. datespace=%x",
                 display_, display_comp->dataspace());
       } else {
-        HWC2_ALOGD_IF_INFO("%s HDR mode %s.", display_comp->hdr_mode() ? "Enable" : "Disable",
+        HWC2_ALOGI_IF_INFO("%s HDR mode %s.", display_comp->hdr_mode() ? "Enable" : "Disable",
                                               display_comp->has_10bit_Yuv() ? "10bit" : "8bit");
         request_mode_set_.hdr_.mode_    = display_comp->hdr_mode();
         request_mode_set_.hdr_.bHasYuv10bit_    = display_comp->has_10bit_Yuv();
@@ -733,9 +732,9 @@ int DrmDisplayCompositor::CollectModeSetInfo(drmModeAtomicReqPtr pset,
                                                               &hdr_metadata,
                                                               layer.bYuv10bit_);
         if(ret){
-          ALOGE("display %d enable hdr fail.", display_);
+          HWC2_ALOGE("display %d enable hdr fail.", display_);
         } else {
-          HWC2_ALOGD_IF_INFO("%s HDR mode %s.", display_comp->hdr_mode() ? "Enable" : "Disable",
+          HWC2_ALOGI_IF_INFO("%s HDR mode %s.", display_comp->hdr_mode() ? "Enable" : "Disable",
                                             display_comp->has_10bit_Yuv() ? "10bit" : "8bit");
           request_mode_set_.hdr_.mode_    = display_comp->hdr_mode();
           request_mode_set_.hdr_.bHasYuv10bit_    = display_comp->has_10bit_Yuv();
@@ -759,7 +758,7 @@ int DrmDisplayCompositor::CollectModeSetInfo(drmModeAtomicReqPtr pset,
           HWC2_ALOGE("Failed to add metadata_hdr crtci-id=%d hdr_ext_data-prop[%d]",
                       crtc->id(), crtc->hdr_ext_data().id());
         } else {
-          HWC2_ALOGD_IF_INFO("%s MetadataHdr mode.", display_comp->hdr_mode() ? "Enable" : "Disable");
+          HWC2_ALOGI_IF_INFO("%s MetadataHdr mode.", display_comp->hdr_mode() ? "Enable" : "Disable");
           request_mode_set_.hdr_.mode_    = display_comp->hdr_mode();
           request_mode_set_.hdr_.bHasYuv10bit_  = display_comp->has_10bit_Yuv();
           request_mode_set_.hdr_.datespace_ = display_comp->dataspace();
@@ -799,7 +798,7 @@ int DrmDisplayCompositor::UpdateSidebandState() {
 
   DrmVideoProducer* dvp = DrmVideoProducer::getInstance();
   if(!dvp->IsValid()){
-    HWC2_ALOGD_IF_ERR("SidebandStream: DrmVideoProducer is invalid.");
+    HWC2_ALOGE_IF_ERR("SidebandStream: DrmVideoProducer is invalid.");
     return -1;
   }
 
@@ -895,13 +894,13 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
 
   DrmConnector *connector = drm->GetConnectorForDisplay(display_);
   if (!connector) {
-    ALOGE("Could not locate connector for display %d", display_);
+    HWC2_ALOGE("Could not locate connector for display %d", display_);
     return -ENODEV;
   }
 
   DrmCrtc *crtc = drm->GetCrtcForDisplay(display_);
   if (!crtc) {
-    ALOGE("Could not locate crtc for display %d", display_);
+    HWC2_ALOGE("Could not locate crtc for display %d", display_);
     return -ENODEV;
   }
 
@@ -924,7 +923,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
                                   drm->GetWritebackConnectorForDisplay(wbDisplay),
                                   NULL);
         if (ret < 0) {
-          ALOGE("Failed to Setup Writeback Commit ret = %d", ret);
+          HWC2_ALOGE("Failed to Setup Writeback Commit ret = %d", ret);
           return ret;
         }
       }
@@ -946,7 +945,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
                 drmModeAtomicAddProperty(pset, crtc->id(), crtc->top_margin_property().id(), 100) < 0   ||
                 drmModeAtomicAddProperty(pset, crtc->id(), crtc->bottom_margin_property().id(), 100) < 0;
       if (ret) {
-        ALOGE("Failed to add overscan to pset");
+        HWC2_ALOGE("Failed to add overscan to pset");
         return ret;
       }
     }
@@ -967,7 +966,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
       int mirror_display_id = mirror_commit_crtc->display();
       DrmConnector *mirror_connector = drm->GetConnectorForDisplay(mirror_display_id);
       if (!mirror_connector) {
-        ALOGE("Could not locate connector for display %d", mirror_display_id);
+        HWC2_ALOGE("Could not locate connector for display %d", mirror_display_id);
       } else {
         // 如果当前显示分辨率为隔行扫描，则不不建议使用 overscan 功能，建议采用图层scale实现
         if(mirror_connector->current_mode().id() > 0 &&
@@ -984,7 +983,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
                     drmModeAtomicAddProperty(pset, mirror_commit_crtc->id(), mirror_commit_crtc->top_margin_property().id(), 100) < 0   ||
                     drmModeAtomicAddProperty(pset, mirror_commit_crtc->id(), mirror_commit_crtc->bottom_margin_property().id(), 100) < 0;
           if (ret) {
-            ALOGE("Failed to add overscan to pset");
+            HWC2_ALOGE("Failed to add overscan to pset");
             return ret;
           }
         }
@@ -1018,18 +1017,18 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
     if (comp_plane.type() != DrmCompositionPlane::Type::kDisable) {
 
       if(source_layers.empty()){
-        ALOGE("Can't handle empty source layer CompositionPlane.");
+        HWC2_ALOGE("Can't handle empty source layer CompositionPlane.");
         continue;
       }
 
       if (source_layers.size() > 1) {
-        ALOGE("Can't handle more than one source layer sz=%zu type=%d",
+        HWC2_ALOGE("Can't handle more than one source layer sz=%zu type=%d",
               source_layers.size(), comp_plane.type());
         continue;
       }
 
       if (source_layers.front() >= layers.size()) {
-        ALOGE("Source layer index %zu out of bounds %zu type=%d",
+        HWC2_ALOGE("Source layer index %zu out of bounds %zu type=%d",
               source_layers.front(), layers.size(), comp_plane.type());
         break;
       }
@@ -1051,7 +1050,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
       }
 
       if (!layer.buffer && !layer.bSidebandStreamLayer_) {
-        ALOGE("Expected a valid framebuffer for pset");
+        HWC2_ALOGE("Expected a valid framebuffer for pset");
         break;
       }
 
@@ -1059,7 +1058,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
       if(display_comp->display() > 0xf)
         zpos=1;
       if(zpos < 0)
-        ALOGE("The zpos(%d) is invalid", zpos);
+        HWC2_ALOGE("The zpos(%d) is invalid", zpos);
 
 	    // todo
       sideband = layer.bSidebandStreamLayer_;
@@ -1117,13 +1116,13 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
                                       plane->async_commit_property().id(),
                                       0) < 0;
         if (ret) {
-          ALOGE("Failed to add async_commit_property property %d to plane %d",
+          HWC2_ALOGE("Failed to add async_commit_property property %d to plane %d",
                 plane->async_commit_property().id(), plane->id());
           continue;
         }
       }
       if (ret) {
-        ALOGE("Failed to add plane %d disable to pset", plane->id());
+        HWC2_ALOGE("Failed to add plane %d disable to pset", plane->id());
         break;
       }
       continue;
@@ -1191,7 +1190,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
     ret |= drmModeAtomicAddProperty(pset, plane->id(),
                                    plane->zpos_property().id(), zpos) < 0;
     if (ret) {
-      ALOGE("Failed to add plane %d to set", plane->id());
+      HWC2_ALOGE("Failed to add plane %d to set", plane->id());
       break;
     }
 
@@ -1219,7 +1218,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
                                      plane->rotation_property().id(),
                                      rotation) < 0;
       if (ret) {
-        ALOGE("Failed to add rotation property %d to plane %d",
+        HWC2_ALOGE("Failed to add rotation property %d to plane %d",
               plane->rotation_property().id(), plane->id());
         break;
       }
@@ -1230,7 +1229,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
       ret = drmModeAtomicAddProperty(pset, plane->id(),
                                      plane->alpha_property().id(), alpha) < 0;
       if (ret) {
-        ALOGE("Failed to add alpha property %d to plane %d",
+        HWC2_ALOGE("Failed to add alpha property %d to plane %d",
               plane->alpha_property().id(), plane->id());
         break;
       }
@@ -1241,7 +1240,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
       ret = drmModeAtomicAddProperty(pset, plane->id(),
                                      plane->blend_property().id(), blend) < 0;
       if (ret) {
-        ALOGE("Failed to add pixel blend mode property %d to plane %d",
+        HWC2_ALOGE("Failed to add pixel blend mode property %d to plane %d",
               plane->blend_property().id(), plane->id());
         break;
       }
@@ -1253,7 +1252,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
                                      plane->eotf_property().id(),
                                      eotf) < 0;
       if (ret) {
-        ALOGE("Failed to add eotf property %d to plane %d",
+        HWC2_ALOGE("Failed to add eotf property %d to plane %d",
               plane->eotf_property().id(), plane->id());
         break;
       }
@@ -1266,7 +1265,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
                                       plane->kernel6_1_color_encoding().id(),
                                       colorspace.colorspace_kernel_6_1_.color_encoding_) < 0;
         if (ret) {
-          ALOGE("Failed to add kernel6_1_color_encoding property %d to plane %d",
+          HWC2_ALOGE("Failed to add kernel6_1_color_encoding property %d to plane %d",
                 plane->kernel6_1_color_encoding().id(), plane->id());
           break;
         }
@@ -1278,7 +1277,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
                                       plane->kernel6_1_color_range().id(),
                                       colorspace.colorspace_kernel_6_1_.color_range_) < 0;
         if (ret) {
-          ALOGE("Failed to add kernel6_1_color_range property %d to plane %d",
+          HWC2_ALOGE("Failed to add kernel6_1_color_range property %d to plane %d",
                 plane->kernel6_1_color_range().id(), plane->id());
           break;
         }
@@ -1290,7 +1289,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
                                       plane->colorspace_property().id(),
                                       colorspace.colorspace_kernel_510_) < 0;
         if (ret) {
-          ALOGE("Failed to add colorspace property %d to plane %d",
+          HWC2_ALOGE("Failed to add colorspace property %d to plane %d",
                 plane->colorspace_property().id(), plane->id());
           break;
         }
@@ -1303,7 +1302,7 @@ int DrmDisplayCompositor::CollectCommitInfo(drmModeAtomicReqPtr pset,
                                     plane->async_commit_property().id(),
                                     sideband == true ? 1 : 0) < 0;
       if (ret) {
-        ALOGE("Failed to add async_commit_property property %d to plane %d",
+        HWC2_ALOGE("Failed to add async_commit_property property %d to plane %d",
               plane->async_commit_property().id(), plane->id());
         break;
       }
@@ -1330,7 +1329,7 @@ int DrmDisplayCompositor::CollectInfo(
   if(!pset_){
     pset_ = drmModeAtomicAlloc();
     if (!pset_) {
-      ALOGE("Failed to allocate property set");
+      HWC2_ALOGE("Failed to allocate property set");
       return -1 ;
     }
   }
@@ -1338,12 +1337,12 @@ int DrmDisplayCompositor::CollectInfo(
   int ret = status;
   if (!ret && !clear_) {
     if (writeback && !CountdownExpired()) {
-      ALOGE("Abort playing back scene");
+      HWC2_ALOGE("Abort playing back scene");
       return -1;
     }
     ret = CollectCommitInfo(pset_, composition.get(), false);
     if (ret) {
-      ALOGE("CollectCommitInfo failed for display %d", display_);
+      HWC2_ALOGE("CollectCommitInfo failed for display %d", display_);
       // Disable the hw used by the last active composition. This allows us to
       // signal the release fences from that composition to avoid hanging.
       drmModeAtomicFree(pset_);
@@ -1354,7 +1353,7 @@ int DrmDisplayCompositor::CollectInfo(
     // 配置 modeset 信息
     ret = CollectModeSetInfo(pset_, composition.get(), false);
     if (ret) {
-      ALOGE("CollectModeSetInfo failed for display %d", display_);
+      HWC2_ALOGE("CollectModeSetInfo failed for display %d", display_);
       // Disable the hw used by the last active composition. This allows us to
       // signal the release fences from that composition to avoid hanging.
       drmModeAtomicFree(pset_);
@@ -1371,14 +1370,14 @@ void DrmDisplayCompositor::Commit() {
   ATRACE_CALL();
 
   if (!active_){
-    HWC2_ALOGD_IF_INFO("active_=%d skip frame_no=%" PRIu64 , active_, frame_no_);
+    HWC2_ALOGI_IF_INFO("active_=%d skip frame_no=%" PRIu64 , active_, frame_no_);
     drmModeAtomicFree(pset_);
     pset_=NULL;
     return;
   }
 
   if(!pset_){
-    ALOGE("pset_ is NULL");
+    HWC2_ALOGE("pset_ is NULL");
     return;
   }
 
@@ -1395,7 +1394,7 @@ void DrmDisplayCompositor::Commit() {
   uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
   int ret = drmModeAtomicCommit(drm->fd(), pset_, flags, drm);
   if (ret) {
-    ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+    HWC2_ALOGE("Failed to commit pset ret=%d\n", ret);
     drmModeAtomicFree(pset_);
     pset_=NULL;
   } else {
@@ -1496,30 +1495,30 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
 
   DrmConnector *connector = drm->GetConnectorForDisplay(display_);
   if (!connector) {
-    ALOGE("Could not locate connector for display %d", display_);
+    HWC2_ALOGE("Could not locate connector for display %d", display_);
     return -ENODEV;
   }
   DrmCrtc *crtc = drm->GetCrtcForDisplay(display_);
   if (!crtc) {
-    ALOGE("Could not locate crtc for display %d", display_);
+    HWC2_ALOGE("Could not locate crtc for display %d", display_);
     return -ENODEV;
   }
 
   drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
   if (!pset) {
-    ALOGE("Failed to allocate property set");
+    HWC2_ALOGE("Failed to allocate property set");
     return -ENOMEM;
   }
 
   if (writeback_buffer != NULL) {
     if (writeback_conn == NULL) {
-      ALOGE("Invalid arguments requested writeback without writeback conn");
+      HWC2_ALOGE("Invalid arguments requested writeback without writeback conn");
       return -EINVAL;
     }
     ret = SetupWritebackCommit(pset, crtc->id(), writeback_conn,
                                writeback_buffer);
     if (ret < 0) {
-      ALOGE("Failed to Setup Writeback Commit ret = %d", ret);
+      HWC2_ALOGE("Failed to Setup Writeback Commit ret = %d", ret);
       return ret;
     }
   }
@@ -1537,7 +1536,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
                 drmModeAtomicAddProperty(pset, crtc->id(), crtc->top_margin_property().id(), 100) < 0   ||
                 drmModeAtomicAddProperty(pset, crtc->id(), crtc->bottom_margin_property().id(), 100) < 0;
       if (ret) {
-        ALOGE("Failed to add overscan to pset");
+        HWC2_ALOGE("Failed to add overscan to pset");
         return ret;
       }
     }
@@ -1558,7 +1557,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
       int mirror_display_id = mirror_commit_crtc->display();
       DrmConnector *mirror_connector = drm->GetConnectorForDisplay(mirror_display_id);
       if (!mirror_connector) {
-        ALOGE("Could not locate connector for display %d", mirror_display_id);
+        HWC2_ALOGE("Could not locate connector for display %d", mirror_display_id);
       } else {
         // 如果当前显示分辨率为隔行扫描，则不不建议使用 overscan 功能，建议采用图层scale实现
         if (mirror_connector->current_mode().id() > 0 &&
@@ -1575,7 +1574,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
                     drmModeAtomicAddProperty(pset, mirror_commit_crtc->id(), mirror_commit_crtc->top_margin_property().id(), 100) < 0   ||
                     drmModeAtomicAddProperty(pset, mirror_commit_crtc->id(), mirror_commit_crtc->bottom_margin_property().id(), 100) < 0;
           if (ret) {
-            ALOGE("Failed to add overscan to pset");
+            HWC2_ALOGE("Failed to add overscan to pset");
             return ret;
           }
         }
@@ -1610,18 +1609,18 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
       bool afbcd = false;
 
       if(source_layers.empty()){
-        ALOGE("Can't handle empty source layer CompositionPlane.");
+        HWC2_ALOGE("Can't handle empty source layer CompositionPlane.");
         continue;
       }
 
       if (source_layers.size() > 1) {
-        ALOGE("Can't handle more than one source layer sz=%zu type=%d",
+        HWC2_ALOGE("Can't handle more than one source layer sz=%zu type=%d",
               source_layers.size(), comp_plane.type());
         continue;
       }
 
       if (source_layers.front() >= layers.size()) {
-        ALOGE("Source layer index %zu out of bounds %zu type=%d",
+        HWC2_ALOGE("Source layer index %zu out of bounds %zu type=%d",
               source_layers.front(), layers.size(), comp_plane.type());
         break;
       }
@@ -1638,7 +1637,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
         layer.acquire_fence->destroy();
       }
       if (!layer.buffer) {
-        ALOGE("Expected a valid framebuffer for pset");
+        HWC2_ALOGE("Expected a valid framebuffer for pset");
         break;
       }
 
@@ -1679,7 +1678,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
         zpos = 1;
 
       if(zpos < 0)
-        ALOGE("The zpos(%d) is invalid", zpos);
+        HWC2_ALOGE("The zpos(%d) is invalid", zpos);
 
       rotation = layer.transform;
     }
@@ -1691,7 +1690,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
             drmModeAtomicAddProperty(pset, plane->id(),
                                      plane->fb_property().id(), 0) < 0;
       if (ret) {
-        ALOGE("Failed to add plane %d disable to pset", plane->id());
+        HWC2_ALOGE("Failed to add plane %d disable to pset", plane->id());
         break;
       }
       continue;
@@ -1755,7 +1754,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
     ret |= drmModeAtomicAddProperty(pset, plane->id(),
                                    plane->zpos_property().id(), zpos) < 0;
     if (ret) {
-      ALOGE("Failed to add plane %d to set", plane->id());
+      HWC2_ALOGE("Failed to add plane %d to set", plane->id());
       break;
     }
 
@@ -1783,7 +1782,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
                                      plane->rotation_property().id(),
                                      rotation) < 0;
       if (ret) {
-        ALOGE("Failed to add rotation property %d to plane %d",
+        HWC2_ALOGE("Failed to add rotation property %d to plane %d",
               plane->rotation_property().id(), plane->id());
         break;
       }
@@ -1794,7 +1793,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
       ret = drmModeAtomicAddProperty(pset, plane->id(),
                                      plane->alpha_property().id(), alpha) < 0;
       if (ret) {
-        ALOGE("Failed to add alpha property %d to plane %d",
+        HWC2_ALOGE("Failed to add alpha property %d to plane %d",
               plane->alpha_property().id(), plane->id());
         break;
       }
@@ -1805,7 +1804,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
       ret = drmModeAtomicAddProperty(pset, plane->id(),
                                      plane->blend_property().id(), blend) < 0;
       if (ret) {
-        ALOGE("Failed to add pixel blend mode property %d to plane %d",
+        HWC2_ALOGE("Failed to add pixel blend mode property %d to plane %d",
               plane->blend_property().id(), plane->id());
         break;
       }
@@ -1817,7 +1816,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
                                      plane->eotf_property().id(),
                                      eotf) < 0;
       if (ret) {
-        ALOGE("Failed to add eotf property %d to plane %d",
+        HWC2_ALOGE("Failed to add eotf property %d to plane %d",
               plane->eotf_property().id(), plane->id());
         break;
       }
@@ -1830,7 +1829,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
                                       plane->kernel6_1_color_encoding().id(),
                                       colorspace.colorspace_kernel_6_1_.color_encoding_) < 0;
         if (ret) {
-          ALOGE("Failed to add kernel6_1_color_encoding property %d to plane %d",
+          HWC2_ALOGE("Failed to add kernel6_1_color_encoding property %d to plane %d",
                 plane->kernel6_1_color_encoding().id(), plane->id());
           break;
         }
@@ -1842,7 +1841,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
                                       plane->kernel6_1_color_range().id(),
                                       colorspace.colorspace_kernel_6_1_.color_range_) < 0;
         if (ret) {
-          ALOGE("Failed to add kernel6_1_color_range property %d to plane %d",
+          HWC2_ALOGE("Failed to add kernel6_1_color_range property %d to plane %d",
                 plane->kernel6_1_color_range().id(), plane->id());
           break;
         }
@@ -1854,7 +1853,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
                                       plane->colorspace_property().id(),
                                       colorspace.colorspace_kernel_510_) < 0;
         if (ret) {
-          ALOGE("Failed to add colorspace property %d to plane %d",
+          HWC2_ALOGE("Failed to add colorspace property %d to plane %d",
                 plane->colorspace_property().id(), plane->id());
           break;
         }
@@ -1862,7 +1861,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
       }
     }
 
-    HWC2_ALOGD_IF_INFO("%s",out_log.str().c_str());
+    HWC2_ALOGI_IF_INFO("%s",out_log.str().c_str());
     out_log.clear();
   }
 
@@ -1874,7 +1873,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
     ret = drmModeAtomicCommit(drm->fd(), pset, flags, drm);
     if (ret) {
       if (!test_only)
-        ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+        HWC2_ALOGE("Failed to commit pset ret=%d\n", ret);
       return ret;
     }
   }
@@ -1885,7 +1884,7 @@ int DrmDisplayCompositor::ApplyDpms(DrmDisplayComposition *display_comp) {
   DrmDevice *drm = resource_manager_->GetDrmDevice(display_);
   DrmConnector *conn = drm->GetConnectorForDisplay(display_);
   if (!conn) {
-    ALOGE("Failed to get DrmConnector for display %d", display_);
+    HWC2_ALOGE("Failed to get DrmConnector for display %d", display_);
     return -ENODEV;
   }
 
@@ -1893,7 +1892,7 @@ int DrmDisplayCompositor::ApplyDpms(DrmDisplayComposition *display_comp) {
   int ret = drmModeConnectorSetProperty(drm->fd(), conn->id(), prop.id(),
                                         display_comp->dpms_mode());
   if (ret) {
-    ALOGE("Failed to set DPMS property for connector %d", conn->id());
+    HWC2_ALOGE("Failed to set DPMS property for connector %d", conn->id());
     return ret;
   }
   return 0;
@@ -1910,10 +1909,10 @@ std::tuple<int, uint32_t> DrmDisplayCompositor::CreateModeBlob(
   int ret = drm->CreatePropertyBlob(&drm_mode, sizeof(struct drm_mode_modeinfo),
                                     &id);
   if (ret) {
-    ALOGE("Failed to create mode property blob %d", ret);
+    HWC2_ALOGE("Failed to create mode property blob %d", ret);
     return std::make_tuple(ret, 0);
   }
-  ALOGE("Create blob_id %" PRIu32 "\n", id);
+  HWC2_ALOGE("Create blob_id %" PRIu32 "\n", id);
   return std::make_tuple(ret, id);
 }
 
@@ -1934,20 +1933,20 @@ void DrmDisplayCompositor::SingalCompsition(std::unique_ptr<DrmDisplayCompositio
       std::vector<size_t> &source_layers = comp_plane.source_layers();
       if (comp_plane.type() != DrmCompositionPlane::Type::kDisable) {
           if (source_layers.size() > 1) {
-              ALOGE("Can't handle more than one source layer sz=%zu type=%d",
+              HWC2_ALOGE("Can't handle more than one source layer sz=%zu type=%d",
               source_layers.size(), comp_plane.type());
               continue;
           }
 
           if (source_layers.empty() || source_layers.front() >= layers.size()) {
-              ALOGE("Source layer index %zu out of bounds %zu type=%d",
+              HWC2_ALOGE("Source layer index %zu out of bounds %zu type=%d",
               source_layers.front(), layers.size(), comp_plane.type());
               break;
           }
           DrmHwcLayer &layer = layers[source_layers.front()];
           if (layer.acquire_fence->isValid()) {
             if(layer.acquire_fence->wait(500)){
-              ALOGE("Failed to wait for acquire %d 500ms", layer.acquire_fence->getFd());
+              HWC2_ALOGE("Failed to wait for acquire %d 500ms", layer.acquire_fence->getFd());
             }
             layer.acquire_fence->destroy();
           }
@@ -2012,7 +2011,7 @@ void DrmDisplayCompositor::ClearDisplay() {
     uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
     int ret = drmModeAtomicCommit(drm->fd(), pset, flags, drm);
     if (ret) {
-      HWC2_ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
+      HWC2_ALOGE("Failed to commit pset ret=%d\n", ret);
     }
 
     drmModeAtomicFree(pset);
@@ -2022,7 +2021,7 @@ void DrmDisplayCompositor::ClearDisplay() {
 
   DrmVideoProducer* dvp = DrmVideoProducer::getInstance();
   if(!dvp->IsValid()){
-    HWC2_ALOGD_IF_ERR("SidebandStream: DrmVideoProducer is invalid.");
+    HWC2_ALOGE_IF_ERR("SidebandStream: DrmVideoProducer is invalid.");
   } else {
     if(current_sideband2_.enable_ || drawing_sideband2_.enable_){
       if(drawing_sideband2_.buffer_ != NULL){
@@ -2089,14 +2088,14 @@ void DrmDisplayCompositor::ApplyFrame(
 
   if (!ret && !clear_) {
     if (writeback && !CountdownExpired()) {
-      ALOGE("Abort playing back scene");
+      HWC2_ALOGE("Abort playing back scene");
       return;
     }
     ret = CommitFrame(composition.get(), false);
   }
 
   if (ret) {
-    ALOGE("Composite failed for display %d", display_);
+    HWC2_ALOGE("Composite failed for display %d", display_);
     // Disable the hw used by the last active composition. This allows us to
     // signal the release fences from that composition to avoid hanging.
     ClearDisplay();
@@ -2205,14 +2204,14 @@ int DrmDisplayCompositor::CollectSFInfo() {
   ATRACE_CALL();
   int ret = pthread_mutex_lock(&lock_);
   if (ret) {
-    ALOGE("Failed to acquire compositor lock %d", ret);
+    HWC2_ALOGE("Failed to acquire compositor lock %d", ret);
     return ret;
   }
 
   if (composite_queue_.empty()) {
     ret = pthread_mutex_unlock(&lock_);
     if (ret){
-      ALOGE("Failed to release compositor lock %d", ret);
+      HWC2_ALOGE("Failed to release compositor lock %d", ret);
     }
     return ret;
   }
@@ -2224,21 +2223,21 @@ int DrmDisplayCompositor::CollectSFInfo() {
       CollectSFInfoBySequence();
     }
   } else { // frame_queue_ is empty
-    ALOGW_IF(LogLevel(DBG_DEBUG),"%s():%d composite_queue_ is empty, skip ApplyFrame",__FUNCTION__,__LINE__);
+    HWC2_ALOGD_IF_DEBUG("composite_queue_ is empty, skip ApplyFrame");
     ret = pthread_mutex_unlock(&lock_);
     if (ret) {
-      ALOGE("Failed to release compositor lock %d", ret);
+      HWC2_ALOGE("Failed to release compositor lock %d", ret);
       return ret;
     }
     return 0;
   }
 
-  // ALOGI("rk-debug display=%d signal cond=%p",display(),&composite_queue_cond_);
+  // HWC2_ALOGI("rk-debug display=%d signal cond=%p",display(),&composite_queue_cond_);
   pthread_cond_signal(&composite_queue_cond_);
 
   ret = pthread_mutex_unlock(&lock_);
   if (ret) {
-    ALOGE("Failed to release compositor lock %d", ret);
+    HWC2_ALOGE("Failed to release compositor lock %d", ret);
     return ret;
   }
 
@@ -2252,7 +2251,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
   if(!pset_){
     pset_ = drmModeAtomicAlloc();
     if (!pset_) {
-      ALOGE("Failed to allocate property set");
+      HWC2_ALOGE("Failed to allocate property set");
       return -1 ;
     }
   }
@@ -2281,7 +2280,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
 
   DrmConnector *connector = drm->GetConnectorForDisplay(display_);
   if (!connector) {
-    ALOGE("Could not locate connector for display %d", display_);
+    HWC2_ALOGE("Could not locate connector for display %d", display_);
     return -ENODEV;
   }
 
@@ -2317,18 +2316,18 @@ int DrmDisplayCompositor::CollectVPInfo() {
     if (comp_plane.type() != DrmCompositionPlane::Type::kDisable) {
 
       if(source_layers.empty()){
-        ALOGE("Can't handle empty source layer CompositionPlane.");
+        HWC2_ALOGE("Can't handle empty source layer CompositionPlane.");
         continue;
       }
 
       if (source_layers.size() > 1) {
-        ALOGE("Can't handle more than one source layer sz=%zu type=%d",
+        HWC2_ALOGE("Can't handle more than one source layer sz=%zu type=%d",
               source_layers.size(), comp_plane.type());
         continue;
       }
 
       if (source_layers.front() >= layers.size()) {
-        ALOGE("Source layer index %zu out of bounds %zu type=%d",
+        HWC2_ALOGE("Source layer index %zu out of bounds %zu type=%d",
               source_layers.front(), layers.size(), comp_plane.type());
         break;
       }
@@ -2354,7 +2353,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
         dis_rect.bottom = layer.display_frame.bottom;
         std::shared_ptr<DrmBuffer> buffer = dvp->AcquireBuffer(display_, layer.iTunnelId_, &dis_rect, 0);
         if(buffer == NULL){
-          HWC2_ALOGD_IF_WARN("SidebandStream: display-id=%d AcquireBuffer fail, iTunnelId = %d",
+          HWC2_ALOGW_IF_WARN("SidebandStream: display-id=%d AcquireBuffer fail, iTunnelId = %d",
                      display_, layer.iTunnelId_);
           continue;
         }
@@ -2422,7 +2421,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
       if(current_composition->display() > 0xf)
         zpos=1;
       if(zpos < 0)
-        ALOGE("The zpos(%d) is invalid", zpos);
+        HWC2_ALOGE("The zpos(%d) is invalid", zpos);
 
       rotation = layer.transform;
     }
@@ -2434,7 +2433,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
             drmModeAtomicAddProperty(pset, plane->id(),
                                      plane->fb_property().id(), 0) < 0;
       if (ret) {
-        ALOGE("Failed to add plane %d disable to pset", plane->id());
+        HWC2_ALOGE("Failed to add plane %d disable to pset", plane->id());
         continue;
       }
       continue;
@@ -2500,7 +2499,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
     ret |= drmModeAtomicAddProperty(pset, plane->id(),
                                    plane->zpos_property().id(), zpos) < 0;
     if (ret) {
-      ALOGE("Failed to add plane %d to set", plane->id());
+      HWC2_ALOGE("Failed to add plane %d to set", plane->id());
       break;
     }
 
@@ -2528,7 +2527,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
                                      plane->rotation_property().id(),
                                      rotation) < 0;
       if (ret) {
-        ALOGE("Failed to add rotation property %d to plane %d",
+        HWC2_ALOGE("Failed to add rotation property %d to plane %d",
               plane->rotation_property().id(), plane->id());
         break;
       }
@@ -2539,7 +2538,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
       ret = drmModeAtomicAddProperty(pset, plane->id(),
                                      plane->alpha_property().id(), alpha) < 0;
       if (ret) {
-        ALOGE("Failed to add alpha property %d to plane %d",
+        HWC2_ALOGE("Failed to add alpha property %d to plane %d",
               plane->alpha_property().id(), plane->id());
         break;
       }
@@ -2550,7 +2549,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
       ret = drmModeAtomicAddProperty(pset, plane->id(),
                                      plane->blend_property().id(), blend) < 0;
       if (ret) {
-        ALOGE("Failed to add pixel blend mode property %d to plane %d",
+        HWC2_ALOGE("Failed to add pixel blend mode property %d to plane %d",
               plane->blend_property().id(), plane->id());
         break;
       }
@@ -2562,7 +2561,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
                                      plane->eotf_property().id(),
                                      eotf) < 0;
       if (ret) {
-        ALOGE("Failed to add eotf property %d to plane %d",
+        HWC2_ALOGE("Failed to add eotf property %d to plane %d",
               plane->eotf_property().id(), plane->id());
         break;
       }
@@ -2575,7 +2574,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
                                       plane->kernel6_1_color_encoding().id(),
                                       colorspace.colorspace_kernel_6_1_.color_encoding_) < 0;
         if (ret) {
-          ALOGE("Failed to add kernel6_1_color_encoding property %d to plane %d",
+          HWC2_ALOGE("Failed to add kernel6_1_color_encoding property %d to plane %d",
                 plane->kernel6_1_color_encoding().id(), plane->id());
           break;
         }
@@ -2587,7 +2586,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
                                       plane->kernel6_1_color_range().id(),
                                       colorspace.colorspace_kernel_6_1_.color_range_) < 0;
         if (ret) {
-          ALOGE("Failed to add kernel6_1_color_range property %d to plane %d",
+          HWC2_ALOGE("Failed to add kernel6_1_color_range property %d to plane %d",
                 plane->kernel6_1_color_range().id(), plane->id());
           break;
         }
@@ -2599,7 +2598,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
                                       plane->colorspace_property().id(),
                                       colorspace.colorspace_kernel_510_) < 0;
         if (ret) {
-          ALOGE("Failed to add colorspace property %d to plane %d",
+          HWC2_ALOGE("Failed to add colorspace property %d to plane %d",
                 plane->colorspace_property().id(), plane->id());
           break;
         }
@@ -2612,7 +2611,7 @@ int DrmDisplayCompositor::CollectVPInfo() {
                                     plane->async_commit_property().id(),
                                     sideband == true ? 1 : 0) < 0;
       if (ret) {
-        ALOGE("Failed to add async_commit_property property %d to plane %d",
+        HWC2_ALOGE("Failed to add async_commit_property property %d to plane %d",
               plane->async_commit_property().id(), plane->id());
         break;
       }
@@ -2633,24 +2632,24 @@ static inline long __currentTime(){
 }
 
 int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
-  HWC2_ALOGD_IF_INFO("Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
+  HWC2_ALOGI_IF_INFO("Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
 
   // 算法解析库是否存在
   DrmHdrParser* dhp = DrmHdrParser::Get();
   if(dhp == NULL){
-    HWC2_ALOGD_IF_ERR("Fail to get DrmHdrParser, use SDR mode, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
+    HWC2_ALOGE_IF_ERR("Fail to get DrmHdrParser, use SDR mode, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
     return -1;
   }
   DrmDevice *drm = resource_manager_->GetDrmDevice(display_);
 
   DrmConnector *connector_ = drm->GetConnectorForDisplay(display_);
   if (!connector_) {
-    ALOGE("Could not locate connector for display %d", display_);
+    HWC2_ALOGE("Could not locate connector for display %d", display_);
     return -ENODEV;
   }
 
   if(connector_->type() == DRM_MODE_CONNECTOR_TV){
-    HWC2_ALOGD_IF_INFO("RK3528 TV unsupport HDR2SDR, Id=%d Name=%s eDataSpace_=0x%x eotf=%d",
+    HWC2_ALOGI_IF_INFO("RK3528 TV unsupport HDR2SDR, Id=%d Name=%s eDataSpace_=0x%x eotf=%d",
                       hdrLayer.uId_, hdrLayer.sLayerName_.c_str(),
                       hdrLayer.eDataSpace_,
                       hdrLayer.uEOTF);
@@ -2677,13 +2676,13 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
 
   // 如果输入是 SDR 且输出为SDR,则不需要进行任何处理
   if(is_input_hdr == false && is_output_hdr == false){
-    HWC2_ALOGD_IF_INFO("Use SDR2SDR mode.");
+    HWC2_ALOGI_IF_INFO("Use SDR2SDR mode.");
     return -1;
   }
 
   DrmGralloc* gralloc = DrmGralloc::getInstance();
   if(gralloc == NULL){
-    HWC2_ALOGD_IF_INFO("DrmGralloc is null, Use SDR2SDR mode.");
+    HWC2_ALOGI_IF_INFO("DrmGralloc is null, Use SDR2SDR mode.");
     return -1;
   }
 
@@ -2695,11 +2694,11 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
   // 获取存储 metadata 信息的 offset
   int64_t offset = gralloc->hwc_get_offset_of_dynamic_hdr_metadata(hdrLayer.sf_handle);
   if(offset < 0){
-    HWC2_ALOGD_IF_ERR("Fail to get hdr metadata offset, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
+    HWC2_ALOGE_IF_ERR("Fail to get hdr metadata offset, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
   }
   // offset > 0 则认为存在 Metadata
   codec_meta_exist = offset > 0;
-  HWC2_ALOGD_IF_INFO("dynamic_hdr_metadata offset=%" PRIi64, offset);
+  HWC2_ALOGI_IF_INFO("dynamic_hdr_metadata offset=%" PRIi64, offset);
 
   // 初始化参数
   memset(&hdrLayer.metadataHdrParam_, 0x00, sizeof(rk_hdr_parser_params_t));
@@ -2747,7 +2746,7 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
     // 获取Medata地址
     cpu_addr = gralloc->hwc_get_handle_lock(hdrLayer.sf_handle, hdrLayer.iWidth_, hdrLayer.iHeight_);
     if(cpu_addr == NULL){
-      HWC2_ALOGD_IF_ERR("Fail to lock dma buffer, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
+      HWC2_ALOGE_IF_ERR("Fail to lock dma buffer, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
       hdrLayer.metadataHdrParam_.codec_meta_exist = false;
       hdrLayer.metadataHdrParam_.p_hdr_codec_meta = NULL;
     } else {
@@ -2763,16 +2762,16 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
         int ret = dhp->MetadataHdrparserFormat(&hdrLayer.metadataHdrParam_,
                                                &hdrLayer.metadataHdrFmtInfo_);
         if(ret){
-          HWC2_ALOGD_IF_ERR("MetadataHdrparserFormat, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
+          HWC2_ALOGE_IF_ERR("MetadataHdrparserFormat, Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
           hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_ST2084;
         } else {
           if(hdrLayer.metadataHdrFmtInfo_.hdr_format == HDRVIVID){
             if(connector_->isSupportSt2084()){
               hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_ST2084;
-              HWC2_ALOGD_IF_INFO("Id=%d Name=%s is HLG dynamic, convert to HDR10.", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
+              HWC2_ALOGI_IF_INFO("Id=%d Name=%s is HLG dynamic, convert to HDR10.", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
             } else {
               hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf = SINK_EOTF_GAMMA_SDR;
-              HWC2_ALOGD_IF_INFO("Id=%d Name=%s is HLG dynamic, convert to SDR.", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
+              HWC2_ALOGI_IF_INFO("Id=%d Name=%s is HLG dynamic, convert to SDR.", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
             }
           }
         }
@@ -2855,7 +2854,7 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
     hdrLayer.metadataHdrParam_.hdr_user_cfg.hdr_debug_cfg.print_input_meta = hwc_get_int_property("vendor.hwc.vivid_print_input_meta", "1");
     hdrLayer.metadataHdrParam_.hdr_user_cfg.hdr_debug_cfg.hdr_log_level = hwc_get_int_property("vendor.hwc.vivid_hdr_log_level", "7");
   }
-  HWC2_ALOGD_IF_INFO("hdr_hdmi_meta: user_hdr_mode(%d) layer eDataSpace_=0x%x eotf=%d => codec_meta_exist(%d) hdr_dataspace_info: color_prim=%d eotf=%d range=%d",
+  HWC2_ALOGI_IF_INFO("hdr_hdmi_meta: user_hdr_mode(%d) layer eDataSpace_=0x%x eotf=%d => codec_meta_exist(%d) hdr_dataspace_info: color_prim=%d eotf=%d range=%d",
             user_hdr_mode,
             hdrLayer.eDataSpace_,
             hdrLayer.uEOTF,
@@ -2863,7 +2862,7 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
             hdrLayer.metadataHdrParam_.hdr_dataspace_info.color_prim,
             hdrLayer.metadataHdrParam_.hdr_dataspace_info.eotf,
             hdrLayer.metadataHdrParam_.hdr_dataspace_info.range);
-  HWC2_ALOGD_IF_INFO("hdr_hdmi_meta: color_prim=%d eotf=%d red_x=%d red_y=%d green_x=%d green_y=%d white_point_x=%d white_point_y=%d dst_min=%d dst_max=%d",
+  HWC2_ALOGI_IF_INFO("hdr_hdmi_meta: color_prim=%d eotf=%d red_x=%d red_y=%d green_x=%d green_y=%d white_point_x=%d white_point_y=%d dst_min=%d dst_max=%d",
             hdrLayer.metadataHdrParam_.hdr_hdmi_meta.color_prim,
             hdrLayer.metadataHdrParam_.hdr_hdmi_meta.eotf,
             hdrLayer.metadataHdrParam_.hdr_hdmi_meta.red_x,
@@ -2875,7 +2874,7 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
             hdrLayer.metadataHdrParam_.hdr_hdmi_meta.dst_min,
             hdrLayer.metadataHdrParam_.hdr_hdmi_meta.dst_max);
 
-  HWC2_ALOGD_IF_INFO("hdr_user_cfg: hdr_pq_max_y_mode=%d hdr_dst_gamma=%f s2h_sm_ratio=%f s2h_scale_ratio=%f s2h_sdr_color_space=%d print_input_meta=%d hdr_log_level=%d",
+  HWC2_ALOGI_IF_INFO("hdr_user_cfg: hdr_pq_max_y_mode=%d hdr_dst_gamma=%f s2h_sm_ratio=%f s2h_scale_ratio=%f s2h_sdr_color_space=%d print_input_meta=%d hdr_log_level=%d",
             hdrLayer.metadataHdrParam_.hdr_user_cfg.hdr_pq_max_y_mode,
             hdrLayer.metadataHdrParam_.hdr_user_cfg.hdr_dst_gamma,
             hdrLayer.metadataHdrParam_.hdr_user_cfg.s2h_sm_ratio,
@@ -2886,7 +2885,7 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
 
   int ret = dhp->MetadataHdrParser(&hdrLayer.metadataHdrParam_);
   if(ret){
-    HWC2_ALOGD_IF_ERR("Fail to call MetadataHdrParser ret=%d Id=%d Name=%s ",
+    HWC2_ALOGE_IF_ERR("Fail to call MetadataHdrParser ret=%d Id=%d Name=%s ",
                       ret,
                       hdrLayer.uId_,
                       hdrLayer.sLayerName_.c_str());
@@ -2899,7 +2898,7 @@ int DrmDisplayCompositor::CollectVPHdrInfo(DrmHwcLayer &hdrLayer){
     gralloc->hwc_get_handle_unlock(hdrLayer.sf_handle);
 
   hdrLayer.IsMetadataHdr_ = true;
-  HWC2_ALOGD_IF_INFO("Use HdrParser mode.");
+  HWC2_ALOGI_IF_INFO("Use HdrParser mode.");
   return 0;
 }
 
@@ -2945,19 +2944,19 @@ int DrmDisplayCompositor::WriteBackByRGA() {
 
   DrmConnector *connector = drm->GetConnectorForDisplay(display_);
   if (!connector) {
-    ALOGE("Could not locate connector for display %d", display_);
+    HWC2_ALOGE("Could not locate connector for display %d", display_);
     return -ENODEV;
   }
 
   DrmCrtc *crtc = drm->GetCrtcForDisplay(display_);
   if (!crtc) {
-    ALOGE("Could not locate crtc for display %d", display_);
+    HWC2_ALOGE("Could not locate crtc for display %d", display_);
     return -ENODEV;
   }
 
   int wbDisplay = resource_manager_->GetWBDisplay();
   if(wbDisplay != display_){
-    HWC2_ALOGD_IF_WARN("display=%d is not wbDisplay, skip.", display_);
+    HWC2_ALOGW_IF_WARN("display=%d is not wbDisplay, skip.", display_);
     return -1;
   }
 
@@ -2984,18 +2983,18 @@ int DrmDisplayCompositor::WriteBackByRGA() {
 
     if (comp_plane.type() != DrmCompositionPlane::Type::kDisable) {
       if(source_layers.empty()){
-        ALOGE("Can't handle empty source layer CompositionPlane.");
+        HWC2_ALOGE("Can't handle empty source layer CompositionPlane.");
         continue;
       }
 
       if (source_layers.size() > 1) {
-        ALOGE("Can't handle more than one source layer sz=%zu type=%d",
+        HWC2_ALOGE("Can't handle more than one source layer sz=%zu type=%d",
               source_layers.size(), comp_plane.type());
         continue;
       }
 
       if (source_layers.front() >= layers.size()) {
-        ALOGE("Source layer index %zu out of bounds %zu type=%d",
+        HWC2_ALOGE("Source layer index %zu out of bounds %zu type=%d",
               source_layers.front(), layers.size(), comp_plane.type());
         break;
       }
@@ -3003,13 +3002,13 @@ int DrmDisplayCompositor::WriteBackByRGA() {
       DrmHwcLayer &layer = layers[source_layers.front()];
 
       if (!layer.buffer && !layer.bSidebandStreamLayer_) {
-        ALOGE("Expected a valid framebuffer for pset");
+        HWC2_ALOGE("Expected a valid framebuffer for pset");
         continue;
       }
 
       zpos = comp_plane.get_zpos();
       if(zpos < 0){
-        ALOGE("The zpos(%d) is invalid", zpos);
+        HWC2_ALOGE("The zpos(%d) is invalid", zpos);
         continue;
       }
 
@@ -3042,7 +3041,7 @@ int DrmDisplayCompositor::WriteBackByRGA() {
           }
 
           // avtive_buffer->DumpData();
-          HWC2_ALOGD_IF_INFO("src buffer-id=0x%" PRIx64 " avtive_buffer=%p fd=%d w=%d h=%d s=%d hs=%d size=%d format=%d",
+          HWC2_ALOGI_IF_INFO("src buffer-id=0x%" PRIx64 " avtive_buffer=%p fd=%d w=%d h=%d s=%d hs=%d size=%d format=%d",
                 avtive_buffer->GetBufferId(),
                 avtive_buffer.get(),
                 avtive_buffer->GetFd(),
@@ -3111,7 +3110,7 @@ int DrmDisplayCompositor::WriteBackByRGA() {
                 HAL_DATASPACE_RANGE_LIMITED
                 HAL_DATASPACE_RANGE_FULL
                 */
-              HWC2_ALOGD_IF_INFO("layer.eDataSpace_=0x%x" , layer.eDataSpace_);
+              HWC2_ALOGI_IF_INFO("layer.eDataSpace_=0x%x" , layer.eDataSpace_);
               int rkpq_intput_fmt_colorspace = RKPQ_CLR_SPC_YUV_601_FULL;
               if(layer.bYuv_ && layer.eDataSpace_){
                 if((layer.eDataSpace_ & HAL_DATASPACE_STANDARD_BT601_625) == HAL_DATASPACE_STANDARD_BT601_625){
@@ -3147,7 +3146,7 @@ int DrmDisplayCompositor::WriteBackByRGA() {
                         RKPQ_CLR_SPC_YUV_601_FULL,
                         RKPQ_FLAG_HIGH_PERFORM);
 
-              HWC2_ALOGD_IF_INFO("PQ: reinit src: w=%d h=%d fmt=%d colorspace=%d"
+              HWC2_ALOGI_IF_INFO("PQ: reinit src: w=%d h=%d fmt=%d colorspace=%d"
                                  " dst: w=%d h=%d fmt=%d colorspace=%d perf=%d",
                                  avtive_buffer->GetWidth(),
                                  avtive_buffer->GetHeight(),
@@ -3219,7 +3218,7 @@ int DrmDisplayCompositor::WriteBackByRGA() {
             HAL_DATASPACE_RANGE_LIMITED
             HAL_DATASPACE_RANGE_FULL
             */
-          HWC2_ALOGD_IF_INFO("layer.eDataSpace_=0x%x" , layer.eDataSpace_);
+          HWC2_ALOGI_IF_INFO("layer.eDataSpace_=0x%x" , layer.eDataSpace_);
           src.color_space_mode = IM_YUV_TO_RGB_BT601_FULL;
           if(layer.bYuv_ && layer.eDataSpace_){
             if((layer.eDataSpace_ & HAL_DATASPACE_STANDARD_BT601_625) == HAL_DATASPACE_STANDARD_BT601_625){
@@ -3301,7 +3300,7 @@ int DrmDisplayCompositor::WriteBackByRGA() {
         // Call Im2d 格式转换
         im_state = improcess(src, dst, pat, src_rect, dst_rect, pat_rect,  -1, NULL, &opt, usage);
         if (im_state == IM_STATUS_SUCCESS) {
-            HWC2_ALOGD_IF_INFO("%s running success! zpos==0 \n", LOG_TAG);
+            HWC2_ALOGI_IF_INFO("%s running success! zpos==0 \n", LOG_TAG);
         } else {
             HWC2_ALOGE("%s running failed,  zpos==0  %s\n", LOG_TAG, imStrError((IM_STATUS)ret));
         }
@@ -3359,7 +3358,7 @@ int DrmDisplayCompositor::WriteBackByRGA() {
         // Call Im2d 格式转换
         im_state = improcess(src, dst, pat, src_rect, dst_rect, pat_rect,  0, &releaseFence, &opt, usage);
         if (im_state == IM_STATUS_SUCCESS) {
-            HWC2_ALOGD_IF_INFO("%s running success! zpos==0 \n", LOG_TAG);
+            HWC2_ALOGI_IF_INFO("%s running success! zpos==0 \n", LOG_TAG);
         } else {
             HWC2_ALOGE("%s running failed,  zpos==0  %s\n", LOG_TAG, imStrError((IM_STATUS)ret));
         }
@@ -3391,7 +3390,7 @@ int DrmDisplayCompositor::Composite() {
 
   int ret = pthread_mutex_lock(&lock_);
   if (ret) {
-    ALOGE("Failed to acquire compositor lock %d", ret);
+    HWC2_ALOGE("Failed to acquire compositor lock %d", ret);
     return ret;
   }
   if(IsSidebandMode() && CollectVPInfo()){
@@ -3400,7 +3399,7 @@ int DrmDisplayCompositor::Composite() {
 
   ret = pthread_mutex_unlock(&lock_);
   if (ret) {
-    ALOGE("Failed to release compositor lock %d", ret);
+    HWC2_ALOGE("Failed to release compositor lock %d", ret);
     return ret;
   }
 
@@ -3411,7 +3410,7 @@ int DrmDisplayCompositor::Composite() {
   // DrmHwc2 前端处理热插拔逻辑，可能会遗漏部分 Compsition 到 DrmDisplayCompositor线程
   // 需要在此处拦截，并清空送显队列
   if (!active_){
-    HWC2_ALOGD_IF_INFO("display=%d active_=%d not to Composite()", display_, active_);
+    HWC2_ALOGI_IF_INFO("display=%d active_=%d not to Composite()", display_, active_);
     ClearDisplay();
     return 0;
   }
@@ -3421,7 +3420,7 @@ int DrmDisplayCompositor::Composite() {
 bool DrmDisplayCompositor::HaveQueuedComposites() const {
   int ret = pthread_mutex_lock(&lock_);
   if (ret) {
-    ALOGE("Failed to acquire compositor lock %d", ret);
+    HWC2_ALOGE("Failed to acquire compositor lock %d", ret);
     return false;
   }
 
@@ -3429,7 +3428,7 @@ bool DrmDisplayCompositor::HaveQueuedComposites() const {
 
   ret = pthread_mutex_unlock(&lock_);
   if (ret) {
-    ALOGE("Failed to release compositor lock %d", ret);
+    HWC2_ALOGE("Failed to release compositor lock %d", ret);
     return false;
   }
 
@@ -3469,7 +3468,7 @@ int DrmDisplayCompositor::FlattenOnDisplay(
   DrmDevice *drm = resource_manager_->GetDrmDevice(display_);
   ret = writeback_conn->UpdateModes();
   if (ret) {
-    ALOGE("Failed to update modes %d", ret);
+    HWC2_ALOGE("Failed to update modes %d", ret);
     return ret;
   }
   for (const DrmMode &mode : writeback_conn->modes()) {
@@ -3480,7 +3479,7 @@ int DrmDisplayCompositor::FlattenOnDisplay(
         drm->DestroyPropertyBlob(mode_.blob_id);
       std::tie(ret, mode_.blob_id) = CreateModeBlob(mode_.mode);
       if (ret) {
-        ALOGE("Failed to create mode blob for display %d", display_);
+        HWC2_ALOGE("Failed to create mode blob for display %d", display_);
         return ret;
       }
       mode_.needs_modeset = true;
@@ -3488,13 +3487,13 @@ int DrmDisplayCompositor::FlattenOnDisplay(
     }
   }
   if (mode_.blob_id <= 0) {
-    ALOGE("Failed to find similar mode");
+    HWC2_ALOGE("Failed to find similar mode");
     return -EINVAL;
   }
 
   DrmCrtc *crtc = drm->GetCrtcForDisplay(display_);
   if (!crtc) {
-    ALOGE("Failed to find crtc for display %d", display_);
+    HWC2_ALOGE("Failed to find crtc for display %d", display_);
     return -EINVAL;
   }
   // TODO what happens if planes could go to both CRTCs, I don't think it's
@@ -3512,7 +3511,7 @@ int DrmDisplayCompositor::FlattenOnDisplay(
 
   ret = src->DisableUnusedPlanes();
   if (ret) {
-    ALOGE("Failed to plan the composition ret = %d", ret);
+    HWC2_ALOGE("Failed to plan the composition ret = %d", ret);
     return ret;
   }
 
@@ -3523,7 +3522,7 @@ int DrmDisplayCompositor::FlattenOnDisplay(
   DrmFramebuffer *writeback_fb = &framebuffers_[framebuffer_index_];
   framebuffer_index_ = (framebuffer_index_ + 1) % DRM_DISPLAY_BUFFERS;
   if (!writeback_fb->Allocate(mode_.mode.h_display(), mode_.mode.v_display())) {
-    ALOGE("Failed to allocate writeback buffer");
+    HWC2_ALOGE("Failed to allocate writeback buffer");
     return -ENOMEM;
   }
   DrmHwcBuffer *writeback_buffer = &writeback_layer->buffer;
@@ -3531,18 +3530,18 @@ int DrmDisplayCompositor::FlattenOnDisplay(
   ret = writeback_layer->ImportBuffer(
       resource_manager_->GetImporter(display_).get());
   if (ret) {
-    ALOGE("Failed to import writeback buffer");
+    HWC2_ALOGE("Failed to import writeback buffer");
     return ret;
   }
 
   ret = CommitFrame(src.get(), true, writeback_conn, writeback_buffer);
   if (ret) {
-    ALOGE("Atomic check failed");
+    HWC2_ALOGE("Atomic check failed");
     return ret;
   }
   ret = CommitFrame(src.get(), false, writeback_conn, writeback_buffer);
   if (ret) {
-    ALOGE("Atomic commit failed");
+    HWC2_ALOGE("Atomic commit failed");
     return ret;
   }
 
@@ -3550,7 +3549,7 @@ int DrmDisplayCompositor::FlattenOnDisplay(
   writeback_layer->acquire_fence = sp<AcquireFence>(new AcquireFence(writeback_fence_));
   writeback_fence_ = -1;
   if (ret) {
-    ALOGE("Failed to wait on writeback fence");
+    HWC2_ALOGE("Failed to wait on writeback fence");
     return ret;
   }
   return 0;
@@ -3559,7 +3558,7 @@ int DrmDisplayCompositor::FlattenOnDisplay(
 // Flatten a scene by enabling the writeback connector attached
 // to the same CRTC as the one driving the display.
 int DrmDisplayCompositor::FlattenSerial(DrmConnector *writeback_conn) {
-  ALOGV("FlattenSerial by enabling writeback connector to the same crtc");
+  HWC2_ALOGV("FlattenSerial by enabling writeback connector to the same crtc");
   // Flattened composition with only one layer that is obtained
   // using the writeback connector
   std::unique_ptr<DrmDisplayComposition>
@@ -3572,7 +3571,7 @@ int DrmDisplayCompositor::FlattenSerial(DrmConnector *writeback_conn) {
   if (ret)
     return ret;
   if (!CountdownExpired() || active_composition_->layers().size() < 2) {
-    ALOGV("Flattening is not needed");
+    HWC2_ALOGV("Flattening is not needed");
     return -EALREADY;
   }
 
@@ -3581,7 +3580,7 @@ int DrmDisplayCompositor::FlattenSerial(DrmConnector *writeback_conn) {
   lock.Unlock();
 
   if (!writeback_fb->Allocate(mode_.mode.h_display(), mode_.mode.v_display())) {
-    ALOGE("Failed to allocate writeback buffer");
+    HWC2_ALOGE("Failed to allocate writeback buffer");
     return -ENOMEM;
   }
   writeback_comp->layers().emplace_back();
@@ -3595,19 +3594,19 @@ int DrmDisplayCompositor::FlattenSerial(DrmConnector *writeback_conn) {
   ret = writeback_layer.ImportBuffer(
       resource_manager_->GetImporter(display_).get());
   if (ret || writeback_comp->layers().size() != 1) {
-    ALOGE("Failed to import writeback buffer");
+    HWC2_ALOGE("Failed to import writeback buffer");
     return ret;
   }
 
   drmModeAtomicReqPtr pset = drmModeAtomicAlloc();
   if (!pset) {
-    ALOGE("Failed to allocate property set");
+    HWC2_ALOGE("Failed to allocate property set");
     return -ENOMEM;
   }
   DrmDevice *drm = resource_manager_->GetDrmDevice(display_);
   DrmCrtc *crtc = drm->GetCrtcForDisplay(display_);
   if (!crtc) {
-    ALOGE("Failed to find crtc for display %d", display_);
+    HWC2_ALOGE("Failed to find crtc for display %d", display_);
     drmModeAtomicFree(pset);
     pset=NULL;
     return -EINVAL;
@@ -3615,14 +3614,14 @@ int DrmDisplayCompositor::FlattenSerial(DrmConnector *writeback_conn) {
   ret = SetupWritebackCommit(pset, crtc->id(), writeback_conn,
                              &writeback_layer.buffer);
   if (ret < 0) {
-    ALOGE("Failed to Setup Writeback Commit");
+    HWC2_ALOGE("Failed to Setup Writeback Commit");
     drmModeAtomicFree(pset);
     pset=NULL;
     return ret;
   }
   ret = drmModeAtomicCommit(drm->fd(), pset, 0, drm);
   if (ret) {
-    ALOGE("Failed to enable writeback %d", ret);
+    HWC2_ALOGE("Failed to enable writeback %d", ret);
     drmModeAtomicFree(pset);
     pset=NULL;
     return ret;
@@ -3634,7 +3633,7 @@ int DrmDisplayCompositor::FlattenSerial(DrmConnector *writeback_conn) {
   writeback_layer.acquire_fence = sp<AcquireFence>(new AcquireFence(writeback_fence_));
   writeback_fence_ = -1;
   if (ret) {
-    ALOGE("Failed to wait on writeback fence");
+    HWC2_ALOGE("Failed to wait on writeback fence");
     return ret;
   }
 
@@ -3651,7 +3650,7 @@ int DrmDisplayCompositor::FlattenSerial(DrmConnector *writeback_conn) {
   squashed_comp.source_layers().push_back(0);
   ret = writeback_comp->AddPlaneComposition(std::move(squashed_comp));
   if (ret) {
-    ALOGE("Failed to add flatten scene");
+    HWC2_ALOGE("Failed to add flatten scene");
     return ret;
   }
 
@@ -3662,12 +3661,12 @@ int DrmDisplayCompositor::FlattenSerial(DrmConnector *writeback_conn) {
 // Flatten a scene by using a crtc which works concurrent with
 // the one driving the display.
 int DrmDisplayCompositor::FlattenConcurrent(DrmConnector *writeback_conn) {
-  ALOGV("FlattenConcurrent by using an unused crtc/display");
+  HWC2_ALOGV("FlattenConcurrent by using an unused crtc/display");
   int ret = 0;
   DrmDisplayCompositor drmdisplaycompositor;
   ret = drmdisplaycompositor.Init(resource_manager_, writeback_conn->display());
   if (ret) {
-    ALOGE("Failed to init  drmdisplaycompositor = %d", ret);
+    HWC2_ALOGE("Failed to init  drmdisplaycompositor = %d", ret);
     return ret;
   }
   // Copy of the active_composition, needed because of two things:
@@ -3689,7 +3688,7 @@ int DrmDisplayCompositor::FlattenConcurrent(DrmConnector *writeback_conn) {
   if (ret)
     return ret;
   if (!CountdownExpired() || active_composition_->layers().size() < 2) {
-    ALOGV("Flattening is not needed");
+    HWC2_ALOGV("Flattening is not needed");
     return -EALREADY;
   }
   DrmCrtc *crtc = active_composition_->crtc();
@@ -3702,14 +3701,14 @@ int DrmDisplayCompositor::FlattenConcurrent(DrmConnector *writeback_conn) {
                                        ->GetImporter(writeback_conn->display())
                                        .get());
     if (ret) {
-      ALOGE("Failed to import buffer ret = %d", ret);
+      HWC2_ALOGE("Failed to import buffer ret = %d", ret);
       return -EINVAL;
     }
     copy_layers.emplace_back(std::move(copy));
   }
   ret = copy_comp->SetLayers(copy_layers.data(), copy_layers.size(), true);
   if (ret) {
-    ALOGE("Failed to set copy_comp layers");
+    HWC2_ALOGE("Failed to set copy_comp layers");
     return ret;
   }
 
@@ -3718,7 +3717,7 @@ int DrmDisplayCompositor::FlattenConcurrent(DrmConnector *writeback_conn) {
   ret = drmdisplaycompositor.FlattenOnDisplay(copy_comp, writeback_conn,
                                               mode_.mode, &writeback_layer);
   if (ret) {
-    ALOGE("Failed to flatten on display ret = %d", ret);
+    HWC2_ALOGE("Failed to flatten on display ret = %d", ret);
     return ret;
   }
 
@@ -3742,13 +3741,13 @@ int DrmDisplayCompositor::FlattenConcurrent(DrmConnector *writeback_conn) {
                               (int)mode_.mode.v_display()};
   ret = next_layer.ImportBuffer(resource_manager_->GetImporter(display_).get());
   if (ret) {
-    ALOGE("Failed to import framebuffer for display %d", ret);
+    HWC2_ALOGE("Failed to import framebuffer for display %d", ret);
     return ret;
   }
   squashed_comp.source_layers().push_back(0);
   ret = writeback_comp->AddPlaneComposition(std::move(squashed_comp));
   if (ret) {
-    ALOGE("Failed to add plane composition %d", ret);
+    HWC2_ALOGE("Failed to add plane composition %d", ret);
     return ret;
   }
   ApplyFrame(std::move(writeback_comp), 0, true);
@@ -3759,7 +3758,7 @@ int DrmDisplayCompositor::FlattenActiveComposition() {
   DrmConnector *writeback_conn = resource_manager_->AvailableWritebackConnector(
       display_);
   if (!active_composition_ || !writeback_conn) {
-    ALOGV("No writeback connector available");
+    HWC2_ALOGV("No writeback connector available");
     return -EINVAL;
   }
 
@@ -3785,7 +3784,7 @@ void DrmDisplayCompositor::Vsync(int display, int64_t timestamp) {
     return;
   lock.Unlock();
   int ret = FlattenActiveComposition();
-  ALOGV("scene flattening triggered for display %d at timestamp %" PRIu64
+  HWC2_ALOGV("scene flattening triggered for display %d at timestamp %" PRIu64
         " result = %d \n",
         display, timestamp, ret);
 }

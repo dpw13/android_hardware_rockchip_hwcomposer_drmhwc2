@@ -56,7 +56,7 @@ LayerInfoCache::~LayerInfoCache(){
     DrmGralloc* drmgralloc = DrmGralloc::getInstance();
     int ret = drmgralloc->freeBuffer(native_buffer_);
     if(ret){
-      HWC2_ALOGD_IF_WARN("buffer-id=0x%" PRIx64 " freeBuffer fail.", uBufferId_);
+      HWC2_ALOGW_IF_WARN("buffer-id=0x%" PRIx64 " freeBuffer fail.", uBufferId_);
     }
   }
 }

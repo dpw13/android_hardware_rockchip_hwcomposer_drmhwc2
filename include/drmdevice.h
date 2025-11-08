@@ -17,6 +17,8 @@
 #ifndef ANDROID_DRM_H_
 #define ANDROID_DRM_H_
 
+#include "rockchip/utils/drmdebug.h"
+
 #include "drmconnector.h"
 #include "drmcrtc.h"
 #include "drmencoder.h"
@@ -40,7 +42,7 @@ namespace android {
   if (prop_id) { \
     ret = drmModeAtomicAddProperty(pset, object_id, prop_id, value); \
     if (ret < 0) { \
-      ALOGE("Failed to add prop[%d] to [%d]", prop_id, object_id); \
+      HWC2_ALOGE("Failed to add prop[%d] to [%d]", prop_id, object_id); \
     } \
   }
 

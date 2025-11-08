@@ -312,7 +312,7 @@ uint32_t FourccConvertToHalFormat(uint32_t fourcc, uint64_t modifier){
     // case HAL_PIXEL_FORMAT_Y210:           // MALI_GRALLOC_FORMAT_INTERNAL_Y210
     //   return DRM_FORMAT_Y210;
     default:
-      ALOGE("Cannot convert drm fourcc 0x%x to hal format ", fourcc);
+      HWC2_ALOGE("Cannot convert drm fourcc 0x%x to hal format ", fourcc);
       return 0;
   }
 
@@ -321,17 +321,17 @@ uint32_t FourccConvertToHalFormat(uint32_t fourcc, uint64_t modifier){
 uint32_t convertToNV12(uint32_t origin_fourcc){
     switch(origin_fourcc){
       case DRM_FORMAT_YUV420_10BIT:
-        ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: fourcc %c%c%c%c => %c%c%c%c",__FUNCTION__,__LINE__,
+        HWC2_ALOGD_IF_DEBUG("vop driver workround: fourcc %c%c%c%c => %c%c%c%c",
                  origin_fourcc, origin_fourcc >> 8, origin_fourcc >> 16, origin_fourcc >> 24,
                  DRM_FORMAT_NV12_10, DRM_FORMAT_NV12_10 >> 8, DRM_FORMAT_NV12_10 >> 16, DRM_FORMAT_NV12_10 >> 24);
         return DRM_FORMAT_NV12_10;
       case DRM_FORMAT_YUV420_8BIT:
-        ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: fourcc %c%c%c%c => %c%c%c%c",__FUNCTION__,__LINE__,
+        HWC2_ALOGD_IF_DEBUG("vop driver workround: fourcc %c%c%c%c => %c%c%c%c",
                  origin_fourcc, origin_fourcc >> 8, origin_fourcc >> 16, origin_fourcc >> 24,
                  DRM_FORMAT_NV12, DRM_FORMAT_NV12 >> 8, DRM_FORMAT_NV12 >> 16, DRM_FORMAT_NV12 >> 24);
         return DRM_FORMAT_NV12;
       case DRM_FORMAT_YUYV:
-        ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: fourcc %c%c%c%c => %c%c%c%c",__FUNCTION__,__LINE__,
+        HWC2_ALOGD_IF_DEBUG("vop driver workround: fourcc %c%c%c%c => %c%c%c%c",
                  origin_fourcc, origin_fourcc >> 8, origin_fourcc >> 16, origin_fourcc >> 24,
                  DRM_FORMAT_NV16, DRM_FORMAT_NV16 >> 8, DRM_FORMAT_NV16 >> 16, DRM_FORMAT_NV16 >> 24);
         return DRM_FORMAT_NV16;
@@ -367,7 +367,7 @@ int get_width(buffer_handle_t handle, uint64_t* width)
     int err = get_metadata(mapper, handle, MetadataType_Width, decodeWidth, width);
     if (err != android::OK)
     {
-        ALOGE("err : %d", err);
+        HWC2_ALOGE("err : %d", err);
     }
 
     return err;
@@ -380,7 +380,7 @@ int get_height(buffer_handle_t handle, uint64_t* height)
     err = get_metadata(mapper, handle, MetadataType_Height, decodeHeight, height);
     if (err != android::OK)
     {
-        ALOGE("err : %d", err);
+        HWC2_ALOGE("err : %d", err);
     }
 
     return err;
@@ -395,7 +395,7 @@ int get_height_stride(buffer_handle_t handle, uint64_t* height_stride)
     err = get_metadata(mapper, handle, MetadataType_PlaneLayouts, decodePlaneLayouts, &layouts);
     if (err != android::OK || layouts.size() < 1)
     {
-        ALOGE("Failed to get plane layouts. err : %d", err);
+        HWC2_ALOGE("Failed to get plane layouts. err : %d", err);
         return err;
     }
 
@@ -417,14 +417,14 @@ int get_bit_per_pixel(buffer_handle_t handle, int* bit_per_pixel)
     int err = get_format_requested(handle, &format_requested);
     if (err != android::OK )
     {
-        ALOGE("err : %d", err);
+        HWC2_ALOGE("err : %d", err);
         return err;
     }
 
     err = get_metadata(mapper, handle, MetadataType_PlaneLayouts, decodePlaneLayouts, &layouts);
     if (err != android::OK || layouts.size() < 1)
     {
-        ALOGE("Failed to get plane layouts. err : %d", err);
+        HWC2_ALOGE("Failed to get plane layouts. err : %d", err);
         return err;
     }
 
@@ -446,7 +446,7 @@ int get_pixel_stride(buffer_handle_t handle, int* pixel_stride)
     int err = get_byte_stride(handle, &byte_stride);
     if (err != android::OK )
     {
-        ALOGE("err : %d", err);
+        HWC2_ALOGE("err : %d", err);
         return err;
     }
 
@@ -454,7 +454,7 @@ int get_pixel_stride(buffer_handle_t handle, int* pixel_stride)
     err = get_bit_per_pixel(handle, &bit_per_pixel);
     if (err != android::OK )
     {
-        ALOGE("err : %d", err);
+        HWC2_ALOGE("err : %d", err);
         return err;
     }
 
@@ -471,7 +471,7 @@ int get_byte_stride(buffer_handle_t handle, int* byte_stride)
     int err = get_format_requested(handle, &format_requested);
     if (err != android::OK )
     {
-        ALOGE("err : %d", err);
+        HWC2_ALOGE("err : %d", err);
         return err;
     }
 
@@ -481,7 +481,7 @@ int get_byte_stride(buffer_handle_t handle, int* byte_stride)
         err = get_metadata(mapper, handle, MetadataType_PlaneLayouts, decodePlaneLayouts, &layouts);
         if (err != android::OK || layouts.size() < 1)
         {
-            ALOGE("Failed to get plane layouts. err : %d", err);
+            HWC2_ALOGE("Failed to get plane layouts. err : %d", err);
             return err;
         }
 
@@ -500,7 +500,7 @@ int get_byte_stride(buffer_handle_t handle, int* byte_stride)
             err = get_metadata(mapper, handle, MetadataType_PlaneLayouts, decodePlaneLayouts, &layouts);
             if (err != android::OK || layouts.size() < 1)
             {
-                ALOGE("Failed to get plane layouts. err : %d", err);
+                HWC2_ALOGE("Failed to get plane layouts. err : %d", err);
                 return err;
             }
 
@@ -519,7 +519,7 @@ int get_byte_stride(buffer_handle_t handle, int* byte_stride)
             err = get_width(handle, &width);
             if (err != android::OK )
             {
-                ALOGE("err : %d", err);
+                HWC2_ALOGE("err : %d", err);
                 return err;
             }
 
@@ -541,7 +541,7 @@ int get_byte_stride_workround(buffer_handle_t handle, int* byte_stride)
     int err = get_format_requested(handle, &format_requested);
     if (err != android::OK )
     {
-        ALOGE("err : %d", err);
+        HWC2_ALOGE("err : %d", err);
         return err;
     }
 
@@ -551,7 +551,7 @@ int get_byte_stride_workround(buffer_handle_t handle, int* byte_stride)
         err = get_metadata(mapper, handle, MetadataType_PlaneLayouts, decodePlaneLayouts, &layouts);
         if (err != android::OK || layouts.size() < 1)
         {
-            ALOGE("Failed to get plane layouts. err : %d", err);
+            HWC2_ALOGE("Failed to get plane layouts. err : %d", err);
             return err;
         }
 
@@ -570,12 +570,12 @@ int get_byte_stride_workround(buffer_handle_t handle, int* byte_stride)
             if(format_requested == HAL_PIXEL_FORMAT_YUV420_8BIT_I
                 || format_requested == HAL_PIXEL_FORMAT_YUV420_10BIT_I
                 || format_requested == HAL_PIXEL_FORMAT_Y210){
-                ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %" PRIi64 " => %" PRIi64,
-                          __FUNCTION__,__LINE__,(layouts[0].strideInBytes),(layouts[0].strideInBytes) * 2 / 3);
+                HWC2_ALOGD_IF_DEBUG("vop driver workround: byte stride %" PRIi64 " => %" PRIi64,
+                          (layouts[0].strideInBytes),(layouts[0].strideInBytes) * 2 / 3);
                 *byte_stride = (layouts[0].strideInBytes) * 2 / 3;
             }else if(format_requested == HAL_PIXEL_FORMAT_YCBCR_422_I){
-                ALOGW_IF(LogLevel(android::DBG_DEBUG),"%s():%d ,vop driver workround: byte stride %" PRIi64 " => %" PRIi64,
-                          __FUNCTION__,__LINE__,(layouts[0].strideInBytes),(layouts[0].strideInBytes) / 2);
+                HWC2_ALOGD_IF_DEBUG("vop driver workround: byte stride %" PRIi64 " => %" PRIi64,
+                          (layouts[0].strideInBytes),(layouts[0].strideInBytes) / 2);
                 *byte_stride = (layouts[0].strideInBytes) / 2;
             } else {
                 *byte_stride = (layouts[0].strideInBytes);
@@ -591,7 +591,7 @@ int get_byte_stride_workround(buffer_handle_t handle, int* byte_stride)
             err = get_metadata(mapper, handle, MetadataType_PlaneLayouts, decodePlaneLayouts, &layouts);
             if (err != android::OK || layouts.size() < 1)
             {
-                ALOGE("Failed to get plane layouts. err : %d", err);
+                HWC2_ALOGE("Failed to get plane layouts. err : %d", err);
                 return err;
             }
 
@@ -610,7 +610,7 @@ int get_byte_stride_workround(buffer_handle_t handle, int* byte_stride)
             err = get_width(handle, &width);
             if (err != android::OK )
             {
-                ALOGE("err : %d", err);
+                HWC2_ALOGE("err : %d", err);
                 return err;
             }
 
@@ -630,7 +630,7 @@ int get_plane_bytes_tride(buffer_handle_t handle, std::vector<uint32_t> &byte_st
     int err = get_format_requested(handle, &format_requested);
     if (err != android::OK )
     {
-        ALOGE("err : %d", err);
+        HWC2_ALOGE("err : %d", err);
         return err;
     }
 
@@ -640,7 +640,7 @@ int get_plane_bytes_tride(buffer_handle_t handle, std::vector<uint32_t> &byte_st
         err = get_metadata(mapper, handle, MetadataType_PlaneLayouts, decodePlaneLayouts, &layouts);
         if (err != android::OK || layouts.size() < 1)
         {
-            ALOGE("Failed to get plane layouts. err : %d", err);
+            HWC2_ALOGE("Failed to get plane layouts. err : %d", err);
             return err;
         }
 
@@ -658,7 +658,7 @@ int get_plane_bytes_tride(buffer_handle_t handle, std::vector<uint32_t> &byte_st
             err = get_metadata(mapper, handle, MetadataType_PlaneLayouts, decodePlaneLayouts, &layouts);
             if (err != android::OK || layouts.size() < 1)
             {
-                ALOGE("Failed to get plane layouts. err : %d", err);
+                HWC2_ALOGE("Failed to get plane layouts. err : %d", err);
                 return err;
             }
 
@@ -676,7 +676,7 @@ int get_plane_bytes_tride(buffer_handle_t handle, std::vector<uint32_t> &byte_st
             err = get_width(handle, &width);
             if (err != android::OK )
             {
-                ALOGE("err : %d", err);
+                HWC2_ALOGE("err : %d", err);
                 return err;
             }
 
@@ -696,7 +696,7 @@ int get_format_requested(buffer_handle_t handle, int* format_requested)
     int err = get_metadata(mapper, handle, MetadataType_PixelFormatRequested, decodePixelFormatRequested, &format);
     if (err != android::OK)
     {
-        ALOGE("Failed to get pixel_format_requested. err : %d", err);
+        HWC2_ALOGE("Failed to get pixel_format_requested. err : %d", err);
         return err;
     }
 
@@ -707,7 +707,7 @@ int get_format_requested(buffer_handle_t handle, int* format_requested)
       uint32_t modifier = get_format_modifier(handle);
       int hal_format = FourccConvertToHalFormat(drm_fourcc, modifier);
       *format_requested = (hal_format > 0 ? hal_format : (int)format);
-      ALOGW_IF(LogLevel(android::DBG_DEBUG), "HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED ConvertFormat : drm_fourcc=%c%c%c%c => hal format=%d ",
+      HWC2_ALOGD_IF_DEBUG("HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED ConvertFormat : drm_fourcc=%c%c%c%c => hal format=%d ",
                          modifier, modifier >> 8, modifier >> 16, modifier >> 24, *format_requested);
     } else {
       *format_requested = (int)format;
@@ -723,7 +723,7 @@ int get_usage(buffer_handle_t handle, uint64_t* usage)
     int err = get_metadata(mapper, handle, MetadataType_Usage, decodeUsage, usage);
     if (err != android::OK)
     {
-        ALOGE("Failed to get pixel_format_requested. err : %d", err);
+        HWC2_ALOGE("Failed to get pixel_format_requested. err : %d", err);
         return err;
     }
 
@@ -737,7 +737,7 @@ int get_allocation_size(buffer_handle_t handle, uint64_t* allocation_size)
     int err = get_metadata(mapper, handle, MetadataType_AllocationSize, decodeAllocationSize, allocation_size);
     if (err != android::OK)
     {
-        ALOGE("Failed to get allocation_size. err : %d", err);
+        HWC2_ALOGE("Failed to get allocation_size. err : %d", err);
         return err;
     }
 
@@ -752,7 +752,7 @@ int get_share_fd(buffer_handle_t handle, int* share_fd)
     int err = get_metadata(mapper, handle, ArmMetadataType_PLANE_FDS, decodeArmPlaneFds, &fds);
     if (err != android::OK)
     {
-        ALOGE("Failed to get plane_fds. err : %d", err);
+        HWC2_ALOGE("Failed to get plane_fds. err : %d", err);
         return err;
     }
     assert (fds.size() > 0);
@@ -769,7 +769,7 @@ int get_name(buffer_handle_t handle, std::string &name)
     int err = get_metadata(mapper, handle, MetadataType_Name, decodeName, &name);
     if (err != android::OK)
     {
-        ALOGE("err : %d", err);
+        HWC2_ALOGE("err : %d", err);
     }
 
     return err;
@@ -782,7 +782,7 @@ int get_buffer_id(buffer_handle_t handle, uint64_t* buffer_id)
     int err = get_metadata(mapper, handle, MetadataType_BufferId, decodeBufferId, buffer_id);
     if (err != android::OK)
     {
-        ALOGE("err : %d", err);
+        HWC2_ALOGE("err : %d", err);
     }
 
     return err;
@@ -867,7 +867,7 @@ void unlock(buffer_handle_t bufferHandle)
         auto fenceHandle = tmpReleaseFence.getNativeHandle(); // 预期 unlock() 不会返回有效的 release_fence.
         if (fenceHandle && fenceHandle->numFds == 1)
         {
-            ALOGE("got unexpected valid fd of release_fence : %d", fenceHandle->data[0]);
+            HWC2_ALOGE("got unexpected valid fd of release_fence : %d", fenceHandle->data[0]);
         }
                              });
 
@@ -876,7 +876,7 @@ void unlock(buffer_handle_t bufferHandle)
     }
 
     if (error != Error::NONE) {
-        ALOGE("unlock(%p) failed with %d", buffer, error);
+        HWC2_ALOGE("unlock(%p) failed with %d", buffer, error);
     }
 
     return;

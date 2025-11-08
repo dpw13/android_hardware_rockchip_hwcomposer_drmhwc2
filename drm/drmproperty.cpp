@@ -99,7 +99,7 @@ std::tuple<int, uint64_t> DrmProperty::value() const {
       return std::make_tuple(0, value_);
     case DRM_PROPERTY_TYPE_BITMASK:
         if(feature_name_ == NULL){
-            ALOGE("You don't set feature name for %s",name_.c_str());
+            HWC2_ALOGE("You don't set feature name for %s",name_.c_str());
             return std::make_tuple(-EINVAL, 0);
         }
         if(strlen(feature_name_) > 0){

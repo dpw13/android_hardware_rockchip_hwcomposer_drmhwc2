@@ -46,40 +46,45 @@
 //Print call statck when you call ALOGD_CALLSTACK.
 #define ALOGD_CALLSTACK(...)                             \
     do {                                                 \
-        ALOGD(__VA_ARGS__);                              \
+        HWC2_ALOGD(__VA_ARGS__);                              \
         android::CallStack callstack;                    \
         callstack.update();                              \
         callstack.log(LOG_TAG, ANDROID_LOG_DEBUG, "  "); \
     }while (false)
 
-namespace android {
-
 #define UN_USED(arg)     (arg=arg)
 
 #define HWC2_ALOGD_IF_VERBOSE(x, ...)  \
-    ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+    ALOGD_IF(LogLevel(android::DBG_VERBOSE),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
 #define HWC2_ALOGD_IF_DEBUG(x, ...)  \
-    ALOGD_IF(LogLevel(DBG_DEBUG),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+    ALOGD_IF(LogLevel(android::DBG_DEBUG),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
-#define HWC2_ALOGD_IF_INFO(x, ...)  \
-    ALOGD_IF(LogLevel(DBG_INFO),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+#define HWC2_ALOGI_IF_INFO(x, ...)  \
+    ALOGI_IF(LogLevel(android::DBG_INFO),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
-#define HWC2_ALOGD_IF_ERR(x, ...)  \
-    ALOGD_IF(LogLevel(DBG_ERROR),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+#define HWC2_ALOGE_IF_ERR(x, ...)  \
+    ALOGE_IF(LogLevel(android::DBG_ERROR),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
-#define HWC2_ALOGD_IF_WARN(x, ...)  \
-    ALOGD_IF(LogLevel(DBG_WARN),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+#define HWC2_ALOGW_IF_WARN(x, ...)  \
+    ALOGW_IF(LogLevel(android::DBG_WARN),"%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
 #define HWC2_ALOGE(x, ...)  \
     ALOGE("%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
-#define HWC2_ALOGI(x, ...)  \
-    ALOGI("%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
-
 #define HWC2_ALOGW(x, ...)  \
     ALOGW("%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
 
+#define HWC2_ALOGI(x, ...)  \
+    ALOGI("%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+
+#define HWC2_ALOGD(x, ...)  \
+    ALOGD("%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+
+#define HWC2_ALOGV(x, ...)  \
+    ALOGV("%s():%d " x ,__FUNCTION__,__LINE__, ##__VA_ARGS__)
+
+namespace android {
 
 enum LOG_LEVEL
 {
@@ -109,7 +114,7 @@ enum LOG_LEVEL
 #define PRINT_TIME_END(tag)        \
     gettimeofday(&tpend2,NULL);\
     usec1 = 1000*(tpend2.tv_sec - tpend1.tv_sec) + (tpend2.tv_usec- tpend1.tv_usec)/1000;\
-    ALOGD("%s use time=%ld ms",tag,usec1);
+    HWC2_ALOGD("%s use time=%ld ms",tag,usec1);
 
 void InitDebugModule();
 void InitHwcVersion();

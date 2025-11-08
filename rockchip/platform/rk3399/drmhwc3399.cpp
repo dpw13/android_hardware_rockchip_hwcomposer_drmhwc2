@@ -49,7 +49,7 @@ int Hwc3399::assignPlaneByPlaneMask(DrmDevice* drm){
     int display_id = conn->display();
     DrmCrtc *crtc = drm->GetCrtcForDisplay(display_id);
     if(!crtc){
-        ALOGE("%s():%d crtc is NULL.",__FUNCTION__,__LINE__);
+        HWC2_ALOGE("crtc is NULL.");
         return -1;
     }
 
@@ -80,7 +80,7 @@ int Hwc3399::TryAssignPlane(DrmDevice* drm){
     int display_id = conn->display();
     DrmCrtc *crtc = drm->GetCrtcForDisplay(display_id);
     if(!crtc){
-      ALOGE("%s():%d crtc is NULL.",__FUNCTION__,__LINE__);
+      HWC2_ALOGE("crtc is NULL.");
       continue;
     }
   }

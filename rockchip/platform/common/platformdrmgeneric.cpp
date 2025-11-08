@@ -54,7 +54,7 @@ Importer *Importer::CreateInstance(DrmDevice *drm) {
 
   int ret = importer->Init();
   if (ret) {
-    ALOGE("Failed to initialize the nv importer %d", ret);
+    HWC2_ALOGE("Failed to initialize the nv importer %d", ret);
     delete importer;
     return NULL;
   }
@@ -101,7 +101,7 @@ uint32_t DrmGenericImporter::ConvertHalFormatToDrm(uint32_t hal_format) {
     case HAL_PIXEL_FORMAT_YCrCb_NV12_10:
       return DRM_FORMAT_NV12_10;
     default:
-      ALOGE("Cannot convert hal format to drm format %u", hal_format);
+      HWC2_ALOGE("Cannot convert hal format to drm format %u", hal_format);
       return -EINVAL;
   }
 }
@@ -168,7 +168,7 @@ uint32_t DrmGenericImporter::DrmFormatToBitsPerPixel(uint32_t drm_format) {
     case DRM_FORMAT_ABGR16161616F:
       return 64;
     default:
-      ALOGE("Cannot convert hal format %u to bpp (returning 32)", drm_format);
+      HWC2_ALOGE("Cannot convert hal format %u to bpp (returning 32)", drm_format);
       return 32;
   }
 }
@@ -252,7 +252,7 @@ int DrmGenericImporter::ImportBuffer(buffer_handle_t handle, hwc_drm_bo_t *bo) {
       bo->fb_id,bo->modifier);
 
   if (ret) {
-    ALOGE("could not create drm fb %d", ret);
+    HWC2_ALOGE("could not create drm fb %d", ret);
     HWC2_ALOGE("ImportBuffer fd=%d,w=%d,h=%d,bo->format=%c%c%c%c,gem_handle=%d %d %d %d,"
                "pitches[0]=%d %d %d %d , offset[0]=%d %d %d %d fb_id=%d,modifier=0x%" PRIx64 ,
       drm_->fd(), bo->width, bo->height, bo->format, bo->format >> 8, bo->format >> 16, bo->format >> 24,
@@ -283,7 +283,7 @@ int DrmGenericImporter::ImportBuffer(buffer_handle_t handle, hwc_drm_bo_t *bo) {
     gem_close.handle = bo->gem_handles[i];
     int ret = drmIoctl(drm_->fd(), DRM_IOCTL_GEM_CLOSE, &gem_close);
     if (ret) {
-      ALOGE("Failed to close gem handle %d %d", i, ret);
+      HWC2_ALOGE("Failed to close gem handle %d %d", i, ret);
     } else {
       for (int j = i + 1; j < HWC_DRM_BO_MAX_PLANES; j++)
         if (bo->gem_handles[j] == bo->gem_handles[i])
@@ -298,7 +298,7 @@ int DrmGenericImporter::ImportBuffer(buffer_handle_t handle, hwc_drm_bo_t *bo) {
 int DrmGenericImporter::ReleaseBuffer(hwc_drm_bo_t *bo) {
   if (bo->fb_id)
     if (drmModeRmFB(drm_->fd(), bo->fb_id))
-      ALOGE("Failed to rm fb");
+      HWC2_ALOGE("Failed to rm fb");
 #if 0
   struct drm_gem_close gem_close;
   memset(&gem_close, 0, sizeof(gem_close));
@@ -310,7 +310,7 @@ int DrmGenericImporter::ReleaseBuffer(hwc_drm_bo_t *bo) {
     gem_close.handle = bo->gem_handles[i];
     int ret = drmIoctl(drm_->fd(), DRM_IOCTL_GEM_CLOSE, &gem_close);
     if (ret) {
-      ALOGE("Failed to close gem handle %d %d", i, ret);
+      HWC2_ALOGE("Failed to close gem handle %d %d", i, ret);
     } else {
       for (int j = i + 1; j < HWC_DRM_BO_MAX_PLANES; j++)
         if (bo->gem_handles[j] == bo->gem_handles[i])

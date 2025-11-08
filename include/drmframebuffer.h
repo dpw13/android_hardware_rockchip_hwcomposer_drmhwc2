@@ -59,7 +59,7 @@ struct DrmFramebuffer {
 
       if (release_fence_fd_ >= 0) {
         if (sync_wait(release_fence_fd_, kReleaseWaitTimeoutMs) != 0) {
-          ALOGE("Wait for release fence failed\n");
+          HWC2_ALOGE("Wait for release fence failed\n");
           return false;
         }
       }

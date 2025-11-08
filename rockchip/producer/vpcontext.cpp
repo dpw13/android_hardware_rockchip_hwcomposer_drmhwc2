@@ -159,7 +159,7 @@ int VpContext::AddReleaseFence(uint64_t buffer_id){
     sp<ReleaseFence> release_fence = sp<ReleaseFence>(new ReleaseFence(mTimeLine_, uFrameNo_, acBuf));
     auto &buffer_info = mMapBuffer_[buffer_id];
     buffer_info->SetReleaseFence(release_fence);
-    HWC2_ALOGD_IF_INFO("Create ReleaseFence Name=%s uFrameNo_=%" PRIu64 ,
+    HWC2_ALOGI_IF_INFO("Create ReleaseFence Name=%s uFrameNo_=%" PRIu64 ,
                     release_fence->getName().c_str(), uFrameNo_);
     return 0;
   }
@@ -248,7 +248,7 @@ int VpContext::VpPrintTimestamp(){
   clock_gettime(CLOCK_MONOTONIC, &ts);
   mCommitFrameTimestamp_ = ts.tv_sec * 1000 * 1000 + ts.tv_nsec / 1000;
 
-  HWC2_ALOGD_IF_INFO("Queue->Acquire=%" PRIi64 "ms Queue->Commit=%" PRIi64 "ms",
+  HWC2_ALOGI_IF_INFO("Queue->Acquire=%" PRIi64 "ms Queue->Commit=%" PRIi64 "ms",
               (mAcquireFrameTimestamp_ - mQueueFrameTimestamp_) / 1000,
               (mCommitFrameTimestamp_ - mQueueFrameTimestamp_) / 1000);
 

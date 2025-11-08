@@ -99,7 +99,7 @@ void ReleaseFence::clearFd() {
 }
 void ReleaseFence::destroy() {
     if (isValid()) {
-        // ALOGD("rk-debug destroy ReleaseFence fd=%d",iFd_);
+        // HWC2_ALOGD("rk-debug destroy ReleaseFence fd=%d",iFd_);
         close(iFd_);
         clearFd();
     }
@@ -172,7 +172,7 @@ std::string ReleaseFence::dump() const {
 }
 
 void ReleaseFence::setFd(int fd, int sync_timeline_fd, std::string name) {
-    // ALOGD("rk-debug ReleaseFence fd=%d timeline=%d name=%s",fd,sync_timeline_fd,name.c_str());
+    // HWC2_ALOGD("rk-debug ReleaseFence fd=%d timeline=%d name=%s",fd,sync_timeline_fd,name.c_str());
     iFd_ = fd;
     iSyncTimelineFd_ = sync_timeline_fd;
     sName_ = name;
@@ -212,7 +212,7 @@ AcquireFence::~AcquireFence() {
 
 void AcquireFence::destroy() {
     if (isValid()) {
-        // ALOGD("rk-debug destroy AcquireFence fd=%d",iFd_);
+        // HWC2_ALOGD("rk-debug destroy AcquireFence fd=%d",iFd_);
         close(iFd_);
         clearFd();
     }
@@ -269,7 +269,7 @@ int AcquireFence::getErrorCount() const {
     return countWithStatus(-1);
 }
 void AcquireFence::setFd(int fd) {
-    // ALOGD("rk-debug AcquireFence fd=%d",fd);
+    // HWC2_ALOGD("rk-debug AcquireFence fd=%d",fd);
     iFd_ = fd;
     bFdInitialized_ = true;
 }

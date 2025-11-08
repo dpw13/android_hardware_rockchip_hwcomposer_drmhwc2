@@ -135,7 +135,6 @@ LOCAL_CPPFLAGS += \
   -fPIC
 
 ifeq (true,$(call math_gt_or_eq,$(PLATFORM_SDK_VERSION),31))
-LOCAL_CFLAGS += -DANDROID_S
 LOCAL_HEADER_LIBRARIES += \
   libhardware_rockchip_headers
 endif
@@ -145,7 +144,6 @@ endif
 ifeq (true,$(call math_gt_or_eq,$(PLATFORM_SDK_VERSION),30))
 LOCAL_C_INCLUDES += \
     hardware/rockchip/hwcomposer/drmhwc2/include
-LOCAL_CPPFLAGS += -DANDROID_R
 
 # Gralloc config:
 ifeq ($(TARGET_RK_GRALLOC_VERSION),4) # Gralloc 4.0
@@ -171,7 +169,6 @@ endif
 # Mali config:
 # API 29 -> Android 10.0
 ifeq (true,$(call math_gt_or_eq,$(PLATFORM_SDK_VERSION),29))
-LOCAL_CPPFLAGS += -DANDROID_Q
 ifneq (,$(filter mali-tDVx mali-G52, $(TARGET_BOARD_PLATFORM_GPU)))
 LOCAL_C_INCLUDES += \
   hardware/rockchip/libgralloc/bifrost \
@@ -205,7 +202,6 @@ LOCAL_CPPFLAGS += \
 	-DUSE_HDR_PARSER=1
 # API 28/29 -> Android 9.0
 ifeq (true,$(call math_lt_or_eq,$(PLATFORM_SDK_VERSION),29))
-LOCAL_CPPFLAGS += -DANDROID_P=1
 LOCAL_C_INCLUDES += \
   hardware/rockchip/libgralloc/ \
   system/core/liblog/include/

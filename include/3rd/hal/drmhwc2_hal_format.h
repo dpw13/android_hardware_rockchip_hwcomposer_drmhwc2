@@ -17,7 +17,7 @@
 #ifndef DRMHWC2_HAL_FORMAT_H
 #define DRMHWC2_HAL_FORMAT_H
 
-#ifdef ANDROID_S
+#if __ANDROID_API__ >= 31
 #include <hardware/hardware_rockchip.h>
 #endif
 

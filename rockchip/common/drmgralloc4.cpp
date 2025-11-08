@@ -58,7 +58,7 @@
 
 #include <sync/sync.h>
 
-#include <drm_fourcc.h>
+#include <mali_fourcc.h>
 
 #include "rockchip/drmgralloc.h"
 
@@ -265,7 +265,7 @@ uint64_t get_format_modifier(buffer_handle_t handle)
 #endif
 
 uint32_t FourccConvertToHalFormat(uint32_t fourcc, uint64_t modifier){
-  bool afbc = (AFBC_FORMAT_MOD_BLOCK_SIZE_16x16 == (modifier & AFBC_FORMAT_MOD_BLOCK_SIZE_16x16));
+  bool afbc = (DRM_FORMAT_MOD_IS_ARM_AFBC(modifier));
   switch (fourcc) {
     case DRM_FORMAT_ABGR2101010:
       return HAL_PIXEL_FORMAT_RGBA_1010102;

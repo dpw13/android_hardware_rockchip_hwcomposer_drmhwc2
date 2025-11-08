@@ -48,7 +48,7 @@
 #include "include/gralloc/formats.h"
 #endif
 #include "rockchip/drmgralloc.h"
-#include "drm_fourcc.h"
+#include "mali_fourcc.h"
 #include <errno.h>
 #include <string.h>
 namespace android {
@@ -655,6 +655,7 @@ uint64_t DrmGralloc::hwc_get_handle_format_modifier(buffer_handle_t hnd)
     }
 
     if((internal_format & MALI_GRALLOC_INTFMT_EXT_MASK) == MALI_GRALLOC_INTFMT_AFBC_BASIC){
+      ALOGI("%s: intfmt_afbc flag set", __FUNCTION__);
       return DRM_FORMAT_MOD_ARM_AFBC(AFBC_FORMAT_MOD_BLOCK_SIZE_16x16);
     }
 

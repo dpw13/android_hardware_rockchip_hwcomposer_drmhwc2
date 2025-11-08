@@ -85,7 +85,7 @@ enum LOG_LEVEL
 {
     //Log level flag
     /*1*/
-    DBG_FETAL = 1 << 0,
+    DBG_FATAL = 1 << 0,
     /*2*/
     DBG_ERROR = 1 << 1,
     /*4*/

@@ -749,26 +749,26 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
      int error = 0;
      std::tie(error, share_id) = (*iter)->share_id_property().value();
      std::tie(error, zpos) = (*iter)->zpos_property().value();
-     ALOGD_IF(LogLevel(DBG_DEBUG),"sort_planes_ share_id=%" PRIu64 ",zpos=%" PRIu64 "",share_id,zpos);
+     HWC2_ALOGD_IF_DEBUG("sort_planes_ share_id=%" PRIu64 ",zpos=%" PRIu64 "",share_id,zpos);
   }
 
   for (std::vector<PlaneGroup *> ::const_iterator iter = plane_groups_.begin();
          iter != plane_groups_.end(); ++iter)
   {
-      ALOGD_IF(LogLevel(DBG_DEBUG),"Plane groups: zpos=%d,share_id=%" PRIu64 ",plane size=%zu",
+      HWC2_ALOGD_IF_DEBUG("Plane groups: zpos=%d,share_id=%" PRIu64 ",plane size=%zu",
           (*iter)->zpos,(*iter)->share_id,(*iter)->planes.size());
       for(std::vector<DrmPlane*> ::const_iterator iter_plane = (*iter)->planes.begin();
          iter_plane != (*iter)->planes.end(); ++iter_plane)
       {
-          ALOGD_IF(LogLevel(DBG_DEBUG),"\tPlane id=%d",(*iter_plane)->id());
+          HWC2_ALOGD_IF_DEBUG("\tPlane id=%d",(*iter_plane)->id());
       }
   }
-  ALOGD_IF(LogLevel(DBG_DEBUG),"--------------------sort plane--------------------");
+  HWC2_ALOGD_IF_DEBUG("--------------------sort plane--------------------");
   std::sort(plane_groups_.begin(),plane_groups_.end(),SortByWinType);
   for (std::vector<PlaneGroup *> ::const_iterator iter = plane_groups_.begin();
          iter != plane_groups_.end(); ++iter)
   {
-      ALOGD_IF(LogLevel(DBG_DEBUG),"Plane groups: zpos=%d,share_id=%" PRIu64 ",plane size=%zu,possible_crtcs=0x%x",
+      HWC2_ALOGD_IF_DEBUG("Plane groups: zpos=%d,share_id=%" PRIu64 ",plane size=%zu,possible_crtcs=0x%x",
           (*iter)->zpos,(*iter)->share_id,(*iter)->planes.size(),(*iter)->possible_crtcs);
       std::sort((*iter)->planes.begin(),(*iter)->planes.end(), PlaneSortByArea);
       for(std::vector<DrmPlane*> ::const_iterator iter_plane = (*iter)->planes.begin();
@@ -779,7 +779,7 @@ std::tuple<int, int> DrmDevice::Init(int num_displays) {
               uint64_t parm = 0;
               std::tie(parm, area) = (*iter_plane)->area_id_property().value();
           }
-          ALOGD_IF(LogLevel(DBG_DEBUG),"\tPlane id=%d,area id=%" PRIu64 "",(*iter_plane)->id(),area);
+          HWC2_ALOGD_IF_DEBUG("\tPlane id=%d,area id=%" PRIu64 "",(*iter_plane)->id(),area);
       }
   }
 
@@ -1145,7 +1145,7 @@ int DrmDevice::UpdateDisplayGamma(int display_id){
 
       return ret;
     }
-    ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d, display=%d crtc-id=%d set Gamma success!",__FUNCTION__,__LINE__,
+    HWC2_ALOGD_IF_VERBOSE("%s():%d, display=%d crtc-id=%d set Gamma success!",__FUNCTION__,__LINE__,
                                     crtc->id(),display_id);
   }
 #endif
@@ -1195,7 +1195,7 @@ int DrmDevice::UpdateDisplay3DLut(int display_id){
 
       return ret;
     }
-    ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d, display=%d crtc-id=%d set 3DLut success!",__FUNCTION__,__LINE__,
+    HWC2_ALOGD_IF_VERBOSE("%s():%d, display=%d crtc-id=%d set 3DLut success!",__FUNCTION__,__LINE__,
                                     crtc->id(),display_id);
   }
 #endif
@@ -1316,7 +1316,7 @@ int DrmDevice::UpdateDisplayMode(int display_id){
   struct drm_mode_modeinfo drm_mode;
   memset(&drm_mode, 0, sizeof(drm_mode));
   conn->current_mode().ToDrmModeModeInfo(&drm_mode);
-  ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d, current_mode id=%d , w=%d,h=%d",__FUNCTION__,__LINE__,
+  HWC2_ALOGD_IF_VERBOSE("%s():%d, current_mode id=%d , w=%d,h=%d",__FUNCTION__,__LINE__,
             conn->current_mode().id(),conn->current_mode().h_display(),conn->current_mode().v_display());
   ret = CreatePropertyBlob(&drm_mode, sizeof(drm_mode), &blob_id[0]);
   if(ret){

@@ -304,7 +304,7 @@ int DrmDisplayCompositor::DisablePlanes(DrmDisplayComposition *display_comp) {
           drmModeAtomicAddProperty(pset, plane->id(), plane->fb_property().id(),
                                    0) < 0;
     if (ret) {
-      ALOGE("Failed to add plane %d disable to pset", plane->id());
+      ALOGE("%s():%d Failed to add plane %d disable to pset", __FUNCTION__, __LINE__, plane->id());
       drmModeAtomicFree(pset);
       pset=NULL;
       return ret;
@@ -313,7 +313,7 @@ int DrmDisplayCompositor::DisablePlanes(DrmDisplayComposition *display_comp) {
   DrmDevice *drm = resource_manager_->GetDrmDevice(display_);
   ret = drmModeAtomicCommit(drm->fd(), pset, 0, drm);
   if (ret) {
-    ALOGE("Failed to commit pset ret=%d\n", ret);
+    ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
     drmModeAtomicFree(pset);
     pset=NULL;
     return ret;
@@ -455,7 +455,7 @@ int DrmDisplayCompositor::CheckOverscan(drmModeAtomicReqPtr pset, DrmCrtc* crtc,
 
   sscanf(overscan_value, "overscan %d,%d,%d,%d", &left_margin, &top_margin,
            &right_margin, &bottom_margin);
-  ALOGD_IF(LogLevel(DBG_DEBUG),"display=%d , overscan(%d,%d,%d,%d)",display,
+  HWC2_ALOGD_IF_DEBUG("display=%d , overscan(%d,%d,%d,%d)",display,
             left_margin,top_margin,right_margin,bottom_margin);
 
   if (left_margin   < OVERSCAN_MIN_VALUE) left_margin   = OVERSCAN_MIN_VALUE;
@@ -1411,7 +1411,7 @@ void DrmDisplayCompositor::Commit() {
   uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
   int ret = drmModeAtomicCommit(drm->fd(), pset_, flags, drm);
   if (ret) {
-    ALOGE("Failed to commit pset ret=%d\n", ret);
+    ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
     drmModeAtomicFree(pset_);
     pset_=NULL;
   } else {
@@ -1878,7 +1878,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
       }
     }
 
-    ALOGD_IF(LogLevel(DBG_INFO),"%s",out_log.str().c_str());
+    HWC2_ALOGD_IF_INFO("%s",out_log.str().c_str());
     out_log.clear();
   }
 
@@ -1890,7 +1890,7 @@ int DrmDisplayCompositor::CommitFrame(DrmDisplayComposition *display_comp,
     ret = drmModeAtomicCommit(drm->fd(), pset, flags, drm);
     if (ret) {
       if (!test_only)
-        ALOGE("Failed to commit pset ret=%d\n", ret);
+        ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
       return ret;
     }
   }
@@ -2027,7 +2027,7 @@ void DrmDisplayCompositor::ClearDisplayHdrState() {
     uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
     ret = drmModeAtomicCommit(drm->fd(), pset, flags, drm);
     if (ret) {
-      HWC2_ALOGE("display=%d Failed to commit pset ret=%d\n",display_, ret);
+      HWC2_ALOGE("%s():%d display=%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, display_, ret);
       drmModeAtomicFree(pset);
       pset=NULL;
       return;
@@ -2075,7 +2075,7 @@ void DrmDisplayCompositor::ClearDisplay() {
       std::move(composite_queue_.front()));
 
     if(remain_composition)
-      ALOGD_IF(LogLevel(DBG_DEBUG),"ClearDisplay: composite_queue_ size=%zu frame_no=%" PRIu64 "",composite_queue_.size(), remain_composition->frame_no());
+      HWC2_ALOGD_IF_DEBUG("ClearDisplay: composite_queue_ size=%zu frame_no=%" PRIu64 "",composite_queue_.size(), remain_composition->frame_no());
 
     SingalCompsition(std::move(remain_composition));
     composite_queue_.pop();
@@ -2094,7 +2094,7 @@ void DrmDisplayCompositor::ClearDisplay() {
     uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
     int ret = drmModeAtomicCommit(drm->fd(), pset, flags, drm);
     if (ret) {
-      HWC2_ALOGE("Failed to commit pset ret=%d\n", ret);
+      HWC2_ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
     }
 
     drmModeAtomicFree(pset);

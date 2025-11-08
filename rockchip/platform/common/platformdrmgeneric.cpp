@@ -250,7 +250,7 @@ int DrmGenericImporter::ImportBuffer(buffer_handle_t handle, hwc_drm_bo_t *bo) {
                       bo->gem_handles, bo->pitches, bo->offsets, modifier,
 		                  &bo->fb_id, DRM_MODE_FB_MODIFIERS);
 
-  ALOGD_IF(LogLevel(DBG_DEBUG),"ImportBuffer fd=%d,w=%d,h=%d,bo->format=%c%c%c%c,gem_handle=%d %d %d %d,"
+  HWC2_ALOGD_IF_DEBUG("ImportBuffer fd=%d,w=%d,h=%d,bo->format=%c%c%c%c,gem_handle=%d %d %d %d,"
                                "pitches[0]=%d %d %d %d , offset[0]=%d %d %d %d fb_id=%d, modifier=0x%" PRIx64 ,
       drm_->fd(), bo->width, bo->height, bo->format, bo->format >> 8, bo->format >> 16, bo->format >> 24,
       bo->gem_handles[0], bo->gem_handles[1], bo->gem_handles[2], bo->gem_handles[3],

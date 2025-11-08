@@ -321,7 +321,7 @@ struct DrmHwcLayer {
   void SetDisplayFrameMirror(hwc_rect_t const &frame);
   void UpdateAndStoreInfoFromDrmBuffer(buffer_handle_t handle,
       int fd, int format, int w, int h, int stride, int h_stride, int size,
-      int byte_stride, uint64_t usage, uint32_t fourcc, uint64_t modefier,
+      int byte_stride, uint64_t usage, uint32_t fourcc, uint64_t modifier,
       std::vector<uint32_t> byte_stride_planes,
       std::string name, hwc_frect_t &intput_crop, uint64_t buffer_id,
       uint32_t gemhandle, uint32_t replace_transform);

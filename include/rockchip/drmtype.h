@@ -40,7 +40,7 @@
 
 #include <libsystem/include/system/graphics-base-v1.0.h>
 
-#ifdef ANDROID_S
+#if __ANDROID_API__ >= 31
 #include <hardware/hardware_rockchip.h>
 #include <hardware/gralloc_rockchip.h>
 #endif

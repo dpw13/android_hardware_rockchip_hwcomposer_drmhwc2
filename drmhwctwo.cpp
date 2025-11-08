@@ -25,7 +25,7 @@
 #include "rockchip/utils/drmdebug.h"
 #include "rockchip/drmgralloc.h"
 #include <im2d.hpp>
-#include <drm_fourcc.h>
+#include <mali_fourcc.h>
 #include <rga.h>
 
 #include <inttypes.h>
@@ -219,7 +219,7 @@ HWC2::Error DrmHwcTwo::DestroyVirtualDisplay(hwc2_display_t display) {
   HWC2_ALOGD_IF_VERBOSE();
   auto virtual_display = displays_.find(display);
   if(virtual_display != displays_.end()){
-	  displays_.erase(virtual_display);
+    displays_.erase(virtual_display);
     resource_manager_->DisableWriteBackMode(resource_manager_->GetWBDisplay());
     HWC2_ALOGI("VDS: display-id=%" PRIu64 , display);
     mVirtualDisplayCount_--;
@@ -724,12 +724,12 @@ HWC2::Error DrmHwcTwo::HwcDisplay::CreateLayer(hwc2_layer_t *layer) {
   layers_.emplace(static_cast<hwc2_layer_t>(layer_idx_), HwcLayer(layer_idx_, drm_));
   *layer = static_cast<hwc2_layer_t>(layer_idx_);
   ++layer_idx_;
-  HWC2_ALOGD_IF_VERBOSE("display-id=%" PRIu64 ", layer-id=%" PRIu64,handle_,*layer);
+  HWC2_ALOGD_IF_INFO("display-id=%" PRIu64 ", layer-id=%" PRIu64,handle_,*layer);
   return HWC2::Error::None;
 }
 
 HWC2::Error DrmHwcTwo::HwcDisplay::DestroyLayer(hwc2_layer_t layer) {
-  HWC2_ALOGD_IF_VERBOSE("display-id=%" PRIu64 ", layer-id=%" PRIu64,handle_,layer);
+  HWC2_ALOGD_IF_INFO("display-id=%" PRIu64 ", layer-id=%" PRIu64,handle_,layer);
   auto map_layer = layers_.find(layer);
   if (map_layer != layers_.end()){
     map_layer->second.clear();
@@ -1349,17 +1349,16 @@ HWC2::Error DrmHwcTwo::HwcDisplay::InitDrmHwcLayer() {
   drm_hwc_layers_.clear();
 
   // now that they're ordered by z, add them to the composition
+  /* layers_ is map<hwc2_layer_t, DrmHwcTwo::HwcLayer> */
   for (auto &hwc2layer : layers_) {
-    drm_hwc_layers_.emplace_back();
-    DrmHwcLayer &drmHwclayer = drm_hwc_layers_.back();
+    DrmHwcLayer &drmHwclayer = drm_hwc_layers_.emplace_back();
     hwc2layer.second.PopulateDrmLayer(hwc2layer.first, &drmHwclayer, &ctx_, frame_no_);
   }
 
   std::sort(drm_hwc_layers_.begin(),drm_hwc_layers_.end(),SortByZpos);
 
   uint32_t client_id = 0;
-  drm_hwc_layers_.emplace_back();
-  DrmHwcLayer &client_target_layer = drm_hwc_layers_.back();
+  DrmHwcLayer &client_target_layer = drm_hwc_layers_.emplace_back();
   client_layer_.PopulateFB(client_id, &client_target_layer, &ctx_, frame_no_, true);
 #ifdef USE_LIBPQ
   if(handle_ == 0){
@@ -1427,16 +1426,16 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidatePlanes() {
       auto map_hwc2layer = layers_.find(drm_hwc_layer.uId_);
       map_hwc2layer->second.set_validated_type(HWC2::Composition::Device);
       if(drm_hwc_layer.bUseSr_){
-        ALOGD_IF(LogLevel(DBG_INFO),"[%.4" PRIu32 "]=Device-Sr : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
+        HWC2_ALOGD_IF_INFO("[%.4" PRIu32 "]=Device-Sr : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
       }else if(drm_hwc_layer.bUseMemc_){
-        ALOGD_IF(LogLevel(DBG_INFO),"[%.4" PRIu32 "]=Device-Memc : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
+        HWC2_ALOGD_IF_INFO("[%.4" PRIu32 "]=Device-Memc : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
       } else {
-        ALOGD_IF(LogLevel(DBG_INFO),"[%.4" PRIu32 "]=Device : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
+        HWC2_ALOGD_IF_INFO("[%.4" PRIu32 "]=Device : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
       }
     } else {
       auto map_hwc2layer = layers_.find(drm_hwc_layer.uId_);
       map_hwc2layer->second.set_validated_type(HWC2::Composition::Client);
-      ALOGD_IF(LogLevel(DBG_INFO),"[%.4" PRIu32 "]=Client : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
+      HWC2_ALOGD_IF_INFO("[%.4" PRIu32 "]=Client : %s",drm_hwc_layer.uId_,drm_hwc_layer.sLayerName_.c_str());
     }
   }
 #if (defined USE_LIBSR) || (defined USE_LIBSVEP_MEMC)
@@ -1519,9 +1518,9 @@ int DrmHwcTwo::HwcDisplay::ImportBuffers() {
         continue;
 
       if(drm_hwc_layer.uId_ == l.first){
-        ret = l.second.initOrGetGemhanleFromCache(&drm_hwc_layer);
+        ret = l.second.initOrGetGemHandleFromCache(&drm_hwc_layer);
         if (ret) {
-          ALOGE("Failed to get_gemhanle layer-id=%" PRIu64  ", ret=%d", l.first, ret);
+          ALOGE("Failed to get_gemhandle layer-id=%" PRIu64  ", ret=%d", l.first, ret);
           return ret;
         }
       }
@@ -1534,9 +1533,9 @@ int DrmHwcTwo::HwcDisplay::ImportBuffers() {
       if(drm_hwc_layer.bFbTarget_){
         uint32_t client_id = 0;
         client_layer_.PopulateFB(client_id, &drm_hwc_layer, &ctx_, frame_no_, false);
-        ret = client_layer_.initOrGetGemhanleFromCache(&drm_hwc_layer);
+        ret = client_layer_.initOrGetGemHandleFromCache(&drm_hwc_layer);
         if (ret) {
-          ALOGE("Failed to get_gemhanle client_layer, ret=%d", ret);
+          ALOGE("Failed to get_gemhandle client_layer, ret=%d", ret);
           return ret;
         }
 #ifdef USE_LIBPQ
@@ -1750,7 +1749,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::PresentVirtualDisplay(int32_t *retire_fence) 
         dst_rect.width  = ALIGN_DOWN( dst_rect.width, 2);
         dst_rect.height = ALIGN_DOWN( dst_rect.height, 2);
 
-        if(AFBC_FORMAT_MOD_BLOCK_SIZE_16x16 == (bufferinfo->uModifier_ & AFBC_FORMAT_MOD_BLOCK_SIZE_16x16)){
+        if(DRM_FORMAT_MOD_IS_ARM_AFBC(bufferinfo->uModifier_)){
           dst.rd_mode = IM_FBC_MODE;
         }
 
@@ -1851,7 +1850,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::PresentVirtualDisplay(int32_t *retire_fence) 
       dst_rect.width  = ALIGN_DOWN( dst_rect.width, 2);
       dst_rect.height = ALIGN_DOWN( dst_rect.height, 2);
 
-      if(AFBC_FORMAT_MOD_BLOCK_SIZE_16x16 == (bufferinfo->uModifier_ & AFBC_FORMAT_MOD_BLOCK_SIZE_16x16)){
+      if(DRM_FORMAT_MOD_IS_ARM_AFBC(bufferinfo->uModifier_)) {
         dst.rd_mode = IM_FBC_MODE;
       }
 
@@ -2200,7 +2199,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::SetPowerMode(int32_t mode_in) {
 
   if(fb_blank != fb_blanked && fb0_fd > 0){
     int err = ioctl(fb0_fd, FBIOBLANK, fb_blank);
-    ALOGD_IF(LogLevel(DBG_DEBUG),"%s Notice fb_blank to fb=%d", __FUNCTION__, fb_blank);
+    HWC2_ALOGD_IF_DEBUG("%s Notice fb_blank to fb=%d", __FUNCTION__, fb_blank);
     if (err < 0) {
       ALOGE("fb_blank ioctl failed(%d) display=%" PRIu64 ",fb_blank=%d,dpmsValue=%" PRIu64 "",
           errno,handle_,fb_blank,dpms_value);
@@ -2246,7 +2245,7 @@ HWC2::Error DrmHwcTwo::HwcDisplay::SetPowerMode(int32_t mode_in) {
     }
     UpdateDisplayInfo();
     if(isRK3566(resource_manager_->getSocId())){
-      ALOGD_IF(LogLevel(DBG_DEBUG),"SetPowerMode display-id=%" PRIu64 ",soc is rk3566" ,handle_);
+      HWC2_ALOGD_IF_DEBUG("SetPowerMode display-id=%" PRIu64 ",soc is rk3566" ,handle_);
       int display_id = drm_->GetCommitMirrorDisplayId();
       DrmConnector *extend = drm_->GetConnectorForDisplay(display_id);
       if(extend != NULL){
@@ -2451,35 +2450,55 @@ HWC2::Error DrmHwcTwo::HwcDisplay::ValidateDisplay(uint32_t *num_types,
     ++(*num_requests);
   }
   validate_success_ = true;
-  return *num_types ? HWC2::Error::HasChanges : HWC2::Error::None;
+
+  /*
+   * num_types > 0: call GetChangedCompositionTypes
+   * num_requests > 0: call GetDisplayRequests
+   */
+  return (*num_types > 0 || *num_requests > 0) ? HWC2::Error::HasChanges : HWC2::Error::None;
 }
 
-#ifdef ANDROID_S
+#if __ANDROID_API__ > 29
 HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayConnectionType(uint32_t *outType) {
-	if (connector_->internal()) {
-		*outType = static_cast<uint32_t>(HWC2::DisplayConnectionType::Internal);
+  if (connector_->internal()) {
+    *outType = static_cast<uint32_t>(HWC2::DisplayConnectionType::Internal);
   } else if (connector_->external()) {
-		*outType = static_cast<uint32_t>(HWC2::DisplayConnectionType::External);
+    *outType = static_cast<uint32_t>(HWC2::DisplayConnectionType::External);
   } else {
     HWC2_ALOGW("Display %" PRIu64 " is not internal or external", handle_);
-		return HWC2::Error::BadConfig;
+    return HWC2::Error::BadConfig;
   }
 
-	return HWC2::Error::None;
+  return HWC2::Error::None;
 }
 
+HWC2::Error DrmHwcTwo::HwcDisplay::GetSupportedContentTypes(uint32_t *count, uint32_t *contentTypes) {
+  contentTypes = {};
+  *count = 0;
+  return HWC2::Error::None;
+}
+
+HWC2::Error DrmHwcTwo::HwcDisplay::SetContentType(int32_t type) {
+  if (type == 0) {
+    return HWC2::Error::None;
+  }
+  return HWC2::Error::Unsupported;
+}
+#endif
+
+#if __ANDROID_API__ >= 31
 HWC2::Error DrmHwcTwo::HwcDisplay::GetDisplayVsyncPeriod(
-				hwc2_vsync_period_t *outVsyncPeriod /* ns */) {
-	supported(__func__);
+        hwc2_vsync_period_t *outVsyncPeriod /* ns */) {
+  supported(__func__);
 
-	DrmMode const &mode = connector_->active_mode();
+  DrmMode const &mode = connector_->active_mode();
 
-	if (mode.id() == 0)
-		return HWC2::Error::BadConfig;
+  if (mode.id() == 0)
+    return HWC2::Error::BadConfig;
 
-	*outVsyncPeriod = 1E9 / mode.v_refresh();
+  *outVsyncPeriod = 1E9 / mode.v_refresh();
 
-	return HWC2::Error::None;
+  return HWC2::Error::None;
 }
 #endif //ANDROID_S
 
@@ -2802,7 +2821,7 @@ bool DrmHwcTwo::HwcDisplay::DisableHdrMode(){
   }
 
   if(!exist_hdr_layer && ctx_.hdr_mode != DRM_HWC_SDR){
-    ALOGD_IF(LogLevel(DBG_DEBUG),"Exit HDR mode success");
+    HWC2_ALOGD_IF_DEBUG("Exit HDR mode success");
     property_set("vendor.hwc.hdr_state","NORMAL");
     return true;
   }
@@ -3101,7 +3120,7 @@ int DrmHwcTwo::HwcDisplay::EnableHdrMode(DrmHwcLayer& hdrLayer){
   HWC2_ALOGD_IF_INFO("Id=%d Name=%s ", hdrLayer.uId_, hdrLayer.sLayerName_.c_str());
   if(connector_->is_hdmi_support_hdr()){
     if(ctx_.hdr_mode != DRM_HWC_HDR10){
-      ALOGD_IF(LogLevel(DBG_DEBUG),"Enable HDR mode success");
+      HWC2_ALOGD_IF_DEBUG("Enable HDR mode success");
       ctx_.hdr_mode = DRM_HWC_HDR10;
       ctx_.dataspace = hdrLayer.eDataSpace_;
       property_set("vendor.hwc.hdr_state","HDR");
@@ -3211,7 +3230,7 @@ int DrmHwcTwo::HwcDisplay::UpdateTimerEnable(){
   for(auto &drmHwcLayer : drm_hwc_layers_){
     // Video
     if(drmHwcLayer.bYuv_){
-      ALOGD_IF(LogLevel(DBG_DEBUG),"Yuv %s timer!",static_screen_timer_enable_ ? "Enable" : "Disable");
+      HWC2_ALOGD_IF_DEBUG("Yuv %s timer!",static_screen_timer_enable_ ? "Enable" : "Disable");
       enable_timer = false;
       break;
     }
@@ -3219,13 +3238,13 @@ int DrmHwcTwo::HwcDisplay::UpdateTimerEnable(){
 #if (defined USE_LIBSR) || (defined USE_LIBSVEP_MEMC)
     // Sr
     if(drmHwcLayer.bUseSr_){
-      ALOGD_IF(LogLevel(DBG_DEBUG),"Sr %s timer!",static_screen_timer_enable_ ? "Enable" : "Disable");
+      HWC2_ALOGD_IF_DEBUG("Sr %s timer!",static_screen_timer_enable_ ? "Enable" : "Disable");
       enable_timer = false;
       break;
     }
     // Memc
     if(drmHwcLayer.bUseMemc_){
-      ALOGD_IF(LogLevel(DBG_DEBUG),"Sr %s timer!",static_screen_timer_enable_ ? "Enable" : "Disable");
+      HWC2_ALOGD_IF_DEBUG("Sr %s timer!",static_screen_timer_enable_ ? "Enable" : "Disable");
       enable_timer = false;
       break;
     }
@@ -3241,7 +3260,7 @@ int DrmHwcTwo::HwcDisplay::UpdateTimerEnable(){
     int crop_w = static_cast<int>(drmHwcLayer.source_crop.right - drmHwcLayer.source_crop.left);
     int crop_h = static_cast<int>(drmHwcLayer.source_crop.bottom - drmHwcLayer.source_crop.top);
     if(crop_w * crop_h > ctx_.framebuffer_width * ctx_.framebuffer_height){
-      ALOGD_IF(LogLevel(DBG_DEBUG),"LargeSurface %s timer!",static_screen_timer_enable_ ? "Enable" : "Disable");
+      HWC2_ALOGD_IF_DEBUG("LargeSurface %s timer!",static_screen_timer_enable_ ? "Enable" : "Disable");
       enable_timer = false;
       break;
     }
@@ -3302,7 +3321,7 @@ int DrmHwcTwo::HwcDisplay::UpdateTimerState(bool gles_comp){
     } else {
         static_screen_opt_=false;
         tv.it_value.tv_usec = 0;
-        ALOGD_IF(LogLevel(DBG_DEBUG),"close timer!");
+        HWC2_ALOGD_IF_DEBUG("close timer!");
     }
     setitimer(ITIMER_REAL, &tv, NULL);
     return 0;
@@ -3592,7 +3611,7 @@ void DrmHwcTwo::HwcLayer::PopulateSidebandLayer(DrmHwcLayer *drmHwcLayer,
         drmHwcLayer->uFourccFormat_   = drmGralloc_->hwc_get_fourcc_from_hal_format(mSidebandInfo_.format);
         drmHwcLayer->bSideband2_ = true;
         // 通过 Sideband Handle is_afbc 来判断图层是否为AFBC压缩格式
-        drmHwcLayer->uModifier_ = (mSidebandInfo_.is_afbc > 0) ? AFBC_FORMAT_MOD_BLOCK_SIZE_16x16 : 0;
+        drmHwcLayer->uModifier_ = (mSidebandInfo_.is_afbc > 0) ? DRM_FORMAT_MOD_ARM_AFBC(AFBC_FORMAT_MOD_BLOCK_SIZE_16x16) : 0;
         drmHwcLayer->uGemHandle_ = 0;
         drmHwcLayer->sLayerName_ = std::string("SidebandStream-2.0");
         drmHwcLayer->eDataSpace_ = (android_dataspace_t)mSidebandInfo_.data_space;
@@ -4178,7 +4197,7 @@ void DrmHwcTwo::HandleDisplayHotplug(hwc2_display_t displayid, int state) {
           else
             device->SetCommitMirrorDisplayId(-1);
         }
-        ALOGD_IF(LogLevel(DBG_DEBUG),"HandleDisplayHotplug skip display-id=%" PRIu64 " state=%d",displayid,state);
+        HWC2_ALOGD_IF_DEBUG("HandleDisplayHotplug skip display-id=%" PRIu64 " state=%d",displayid,state);
         return;
       }
   }
@@ -4687,16 +4706,27 @@ hwc2_function_pointer_t DrmHwcTwo::HookDevGetFunction(
           DisplayHook<decltype(&HwcDisplay::ValidateDisplay),
                       &HwcDisplay::ValidateDisplay, uint32_t *, uint32_t *>);
 
-#ifdef ANDROID_S
-	case HWC2::FunctionDescriptor::GetDisplayConnectionType:
-	  return ToHook<HWC2_PFN_GET_DISPLAY_CONNECTION_TYPE>(
-		  DisplayHook<decltype(&HwcDisplay::GetDisplayConnectionType),
-					  &HwcDisplay::GetDisplayConnectionType, uint32_t *>);
-	case HWC2::FunctionDescriptor::GetDisplayVsyncPeriod:
-	  return ToHook<HWC2_PFN_GET_DISPLAY_VSYNC_PERIOD>(
-		  DisplayHook<decltype(&HwcDisplay::GetDisplayVsyncPeriod),
-					  &HwcDisplay::GetDisplayVsyncPeriod,
-					  hwc2_vsync_period_t *>);
+#if __ANDROID_API__ > 29
+    case HWC2::FunctionDescriptor::GetDisplayConnectionType:
+      return ToHook<HWC2_PFN_GET_DISPLAY_CONNECTION_TYPE>(
+          DisplayHook<decltype(&HwcDisplay::GetDisplayConnectionType),
+                &HwcDisplay::GetDisplayConnectionType, uint32_t *>);
+    case HWC2::FunctionDescriptor::GetSupportedContentTypes:
+      return ToHook<HWC2_PFN_GET_SUPPORTED_CONTENT_TYPES>(
+          DisplayHook<decltype(&HwcDisplay::GetSupportedContentTypes),
+                &HwcDisplay::GetSupportedContentTypes, uint32_t *, uint32_t *>);
+    case HWC2::FunctionDescriptor::SetContentType:
+      return ToHook<HWC2_PFN_SET_CONTENT_TYPE>(
+          DisplayHook<decltype(&HwcDisplay::SetContentType),
+                &HwcDisplay::SetContentType, int32_t>);
+#endif //API >= 29
+
+#if __ANDROID_API__ >= 31
+  case HWC2::FunctionDescriptor::GetDisplayVsyncPeriod:
+    return ToHook<HWC2_PFN_GET_DISPLAY_VSYNC_PERIOD>(
+      DisplayHook<decltype(&HwcDisplay::GetDisplayVsyncPeriod),
+            &HwcDisplay::GetDisplayVsyncPeriod,
+            hwc2_vsync_period_t *>);
 #endif //ANDROID_S
 
     // Layer functions

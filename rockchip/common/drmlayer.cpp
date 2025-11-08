@@ -20,7 +20,7 @@
 #include "drmlayer.h"
 #include "platform.h"
 
-#include <drm_fourcc.h>
+#include <mali_fourcc.h>
 
 #include <log/log.h>
 #include <ui/GraphicBufferMapper.h>
@@ -765,7 +765,7 @@ bool DrmHwcLayer::IsAfbcModifier(uint64_t modifier){
   if(bFbTarget_){
     return hwc_get_int_property("vendor.gralloc.no_afbc_for_fb_target_layer","0") == 0;
   }else
-    return AFBC_FORMAT_MOD_BLOCK_SIZE_16x16 == (modifier & AFBC_FORMAT_MOD_BLOCK_SIZE_16x16);             // for Midgard gralloc r14
+    return DRM_FORMAT_MOD_IS_ARM_AFBC(modifier);             // for Midgard gralloc r14
 }
 
 bool DrmHwcLayer::IsSkipLayer(){
@@ -889,10 +889,10 @@ drm_colorspace DrmHwcLayer::GetColorSpace(android_dataspace_t dataspace){
 supported_eotf_type DrmHwcLayer::GetEOTF(android_dataspace_t dataspace){
   if(bYuv_){
     if((dataspace & HAL_DATASPACE_TRANSFER_MASK) == HAL_DATASPACE_TRANSFER_ST2084){
-        ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d has st2084",__FUNCTION__,__LINE__);
+        HWC2_ALOGD_IF_VERBOSE("%s():%d has st2084",__FUNCTION__,__LINE__);
         return SMPTE_ST2084;
     }else if((dataspace & HAL_DATASPACE_TRANSFER_MASK) == HAL_DATASPACE_TRANSFER_HLG){
-        ALOGD_IF(LogLevel(DBG_VERBOSE),"%s():%d has HLG",__FUNCTION__,__LINE__);
+        HWC2_ALOGD_IF_VERBOSE("%s():%d has HLG",__FUNCTION__,__LINE__);
         return HLG;
     } else {
         //ALOGE("Unknow etof %d",eotf);
@@ -905,7 +905,7 @@ supported_eotf_type DrmHwcLayer::GetEOTF(android_dataspace_t dataspace){
 
 void DrmHwcLayer::UpdateAndStoreInfoFromDrmBuffer(buffer_handle_t handle,
       int fd, int format, int w, int h, int stride, int h_stride, int byte_stride,
-      int size, uint64_t usage, uint32_t fourcc, uint64_t modefier,
+      int size, uint64_t usage, uint32_t fourcc, uint64_t modifier,
       std::vector<uint32_t> byte_stride_planes,
       std::string name, hwc_frect_t &intput_crop, uint64_t buffer_id,
       uint32_t gemhandle, uint32_t replace_transform){
@@ -942,7 +942,7 @@ void DrmHwcLayer::UpdateAndStoreInfoFromDrmBuffer(buffer_handle_t handle,
   iSize_         = size;
   iUsage         = usage;
   uFourccFormat_ = fourcc;
-  uModifier_     = modefier;
+  uModifier_     = modifier;
   sLayerName_    = name;
   uBufferId_     = buffer_id;
   uGemHandle_    = gemhandle;
@@ -1058,20 +1058,20 @@ std::string DrmHwcLayer::BlendingToString(DrmHwcBlending blending) const{
 
 int DrmHwcLayer::DumpInfo(String8 &out){
     if(bFbTarget_)
-      out.appendFormat( "DrmHwcFBtar[%4u] Buffer[w/h/s/bs/hs/format]=[%4d,%4d,%4d,%4d,%4d,%4d] Fourcc=%c%c%c%c Transform=%-8.8s(0x%x) Blend[a=%d]=%-8.8s "
-                    "source_crop[l,t,r,b]=[%5.0f,%5.0f,%5.0f,%5.0f] display_frame[l,t,r,b]=[%4d,%4d,%4d,%4d],afbcd=%d hdr=%d fps=%f \n",
-                   uId_,iWidth_,iHeight_,iStride_,iHeightStride_,iByteStride_,iFormat_,uFourccFormat_,uFourccFormat_>>8,uFourccFormat_>>16,uFourccFormat_>>24,
+      out.appendFormat( "DrmHwcFBtar[%4u:%16s] Buffer[w/h/s/bs/hs/format]=[%4d,%4d,%4d,%4d,%4d,%4d] Fourcc=%c%c%c%c Transform=%-8.8s(0x%x) Blend[a=%d]=%-8.8s "
+                    "source_crop[l,t,r,b]=[%5.0f,%5.0f,%5.0f,%5.0f] display_frame[l,t,r,b]=[%4d,%4d,%4d,%4d],afbcd=%d mod=0x%lx hdr=%d fps=%f \n",
+                   uId_,sLayerName_.c_str(),iWidth_,iHeight_,iStride_,iHeightStride_,iByteStride_,iFormat_,uFourccFormat_,uFourccFormat_>>8,uFourccFormat_>>16,uFourccFormat_>>24,
                    TransformToString(transform).c_str(),transform,alpha,BlendingToString(blending).c_str(),
                    source_crop.left,source_crop.top,source_crop.right,source_crop.bottom,
-                   display_frame.left,display_frame.top,display_frame.right,display_frame.bottom,bAfbcd_,
+                   display_frame.left,display_frame.top,display_frame.right,display_frame.bottom,bAfbcd_,uModifier_,
                    bHdr_, fRealFps_);
     else
-      out.appendFormat( "DrmHwcLayer[%4u] Buffer[w/h/s/bs/format]=[%4d,%4d,%4d,%4d,%4d,%4d] Fourcc=%c%c%c%c Transform=%-8.8s(0x%x) Blend[a=%d]=%-8.8s "
-                        "source_crop[l,t,r,b]=[%5.0f,%5.0f,%5.0f,%5.0f] display_frame[l,t,r,b]=[%4d,%4d,%4d,%4d],skip=%d,afbcd=%d hdr=%d fps=%f \n",
-                       uId_,iWidth_,iHeight_,iStride_,iHeightStride_,iByteStride_,iFormat_,uFourccFormat_,uFourccFormat_>>8,uFourccFormat_>>16,uFourccFormat_>>24,
+      out.appendFormat( "DrmHwcLayer[%4u:%16s] Buffer[w/h/s/bs/format]=[%4d,%4d,%4d,%4d,%4d,%4d] Fourcc=%c%c%c%c Transform=%-8.8s(0x%x) Blend[a=%d]=%-8.8s "
+                        "source_crop[l,t,r,b]=[%5.0f,%5.0f,%5.0f,%5.0f] display_frame[l,t,r,b]=[%4d,%4d,%4d,%4d],skip=%d,afbcd=%d mod=0x%lx hdr=%d fps=%f \n",
+                       uId_,sLayerName_.c_str(),iWidth_,iHeight_,iStride_,iHeightStride_,iByteStride_,iFormat_,uFourccFormat_,uFourccFormat_>>8,uFourccFormat_>>16,uFourccFormat_>>24,
                        TransformToString(transform).c_str(),transform,alpha,BlendingToString(blending).c_str(),
                        source_crop.left,source_crop.top,source_crop.right,source_crop.bottom,
-                       display_frame.left,display_frame.top,display_frame.right,display_frame.bottom,bSkipLayer_,bAfbcd_,
+                       display_frame.left,display_frame.top,display_frame.right,display_frame.bottom,bSkipLayer_,bAfbcd_,uModifier_,
                        bHdr_, fRealFps_);
     return 0;
 }

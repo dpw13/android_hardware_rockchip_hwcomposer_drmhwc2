@@ -373,7 +373,7 @@ int DrmConnector::UpdateModes() {
   bModeReady_ = true;
 
   HWC2_ALOGD_IF_DEBUG("%s state=%d count_modes.size=%d modes_.size=%zu new_raw_modes.size=%zu",
-        cUniqueName_, type_id_, state_,c->count_modes, modes_.size(),raw_modes_.size());
+        cUniqueName_, state_,c->count_modes, modes_.size(),raw_modes_.size());
 
 
   drmModeFreeConnector(c);
@@ -737,7 +737,7 @@ int DrmConnector::UpdateBCSH(int display_id, int update_base_timeline){
     uint32_t flags = 0;
     ret = drmModeAtomicCommit(drm_->fd(), pset, flags, this);
     if (ret < 0) {
-      ALOGE("Failed to commit pset ret=%d\n", ret);
+      ALOGE("%s():%d Failed to commit pset ret=%d\n", __FUNCTION__, __LINE__, ret);
       drmModeAtomicFree(pset);
       pset=NULL;
       return ret;
@@ -1167,7 +1167,7 @@ int DrmConnector::switch_hdmi_hdr_mode(drmModeAtomicReqPtr pset,
   struct hdr_output_metadata hdr_metadata;
   memset(&hdr_metadata, 0, sizeof(struct hdr_output_metadata));
 
-#ifdef ANDROID_S
+#if __ANDROID_API__ >= 31
   hdr_metadata_infoframe &hdmi_metadata_type = hdr_metadata.hdmi_metadata_type1;
 #elif ANDROID_P
   hdr_metadata_infoframe &hdmi_metadata_type = hdr_metadata.hdmi_metadata_type1;
@@ -1258,7 +1258,7 @@ int DrmConnector::switch_hdmi_hdr_mode_by_medadata(drmModeAtomicReqPtr pset,
       return -1;
   }
 
-#ifdef ANDROID_S
+#if __ANDROID_API__ >= 31
   hdr_metadata_infoframe &hdmi_metadata_type = hdr_metadata->hdmi_metadata_type1;
 #elif ANDROID_P
   hdr_metadata_infoframe &hdmi_metadata_type = hdr_metadata->hdmi_metadata_type1;
@@ -1290,7 +1290,7 @@ int DrmConnector::switch_hdmi_hdr_mode_by_medadata(drmModeAtomicReqPtr pset,
                       hdmi_metadata_type.max_cll,
                       hdmi_metadata_type.max_fall);
 
-#ifdef ANDROID_S
+#if __ANDROID_API__ >= 31
   hdr_metadata_infoframe &last_hdmi_metadata_type = last_hdr_metadata_.hdmi_metadata_type1;
 #elif ANDROID_P
   hdr_metadata_infoframe &last_hdmi_metadata_type = last_hdr_metadata_.hdmi_metadata_type1;
